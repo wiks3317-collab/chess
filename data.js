@@ -11,6 +11,9 @@ var CHESS_GAMES=[
  {id:"thirteen",name:"13 支",emoji:"🎴",players:4,desc:"擺頭/中/尾三道比牌，特殊牌型加分，打槍/全壘打"},
  {id:"darkchess",name:"半盤暗棋",emoji:"🌑",players:2,desc:"4×8 暗棋，選牌定先手與顏色，炮隔子跳吃"},
  {id:"checkers",name:"跳棋",emoji:"⭐",players:6,minPlayers:2,playersLabel:"2–6",desc:"六角星棋盤連跳，先到對角名次結算"},
+ {id:"mjtw",name:"台麻 16 張",emoji:"🀄",players:4,desc:"完整台數、補花可選、1台=10籌碼"},
+ {id:"mjhk",name:"港麻 13 張",emoji:"🀅",players:4,desc:"3番起糊、上限13番、1番=10籌碼"},
+ {id:"mjus",name:"美麻 16 張",emoji:"🇺🇸",players:4,desc:"台麻基礎＋開局傳牌（必傳一次、莊家決定第二次）"},
  {id:"go",name:"圍棋",emoji:"⚪",players:2,desc:"主持人選 9/13/19 路，中國規則數子，黑貼 3 又 3/4 子"}
 ];
 function shuffleArr(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}

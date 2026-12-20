@@ -214,5 +214,24 @@ t("spectator state strips dark secrets",()=>{
  assert.ok(app.includes('p.faceUp?p:{faceUp:false}'));
  assert.ok(app.includes('msg.type==="spectate"'));});
 
+/* 第三期：版面不跳動＋麻將註冊/觀戰保密 */
+t("timer and msg reserve fixed height (no layout shift)",()=>{
+ const fs=require("fs");
+ const css=fs.readFileSync(__dirname+"/../style.css","utf8");
+ assert.ok(/\.timer\{[^}]*height:24px/.test(css));
+ assert.ok(/\.timer\{[^}]*min-height:24px/.test(css));
+ assert.ok(/\.msg\{[^}]*min-height:1\.6em/.test(css));});
+t("mahjong games registered",()=>{
+ ["mjtw","mjhk","mjus"].forEach(id=>{
+  const g=E.CHESS_GAMES.filter(x=>x.id===id)[0];
+  assert.ok(g&&g.players===4,id);});});
+t("spectator mahjong hand not in public state code",()=>{
+ const fs=require("fs");
+ const app=fs.readFileSync(__dirname+"/../app.js","utf8");
+ assert.ok(app.includes("function mahjongHTML"));
+ assert.ok(app.includes('role==="tv"'));
+ /* 公開 state 只同步張數/牌河/副露/花牌，手牌走 private */
+ assert.ok(app.includes("g.handCounts[pid]=hostMJ.hands[pid].length"));});
+
 console.log("\n"+pass+" passed, "+fail+" failed");
 process.exit(fail?1:0);
