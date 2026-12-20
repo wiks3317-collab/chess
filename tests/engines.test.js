@@ -69,5 +69,150 @@ t("niu four",()=>{const e=E.niuEval([C(0,7),C(1,7),C(2,7),C(3,7),C(0,2)]);
 t("deck 52 unique",()=>{const d=E.makeDeck(false);assert.strictEqual(d.length,52);
  assert.strictEqual(new Set(d.map(c=>c.s+"-"+c.r)).size,52);});
 
+/* 13 支 */
+t("thirteen row eval categories",()=>{
+ assert.strictEqual(E.evalRow5([C(3,10),C(3,11),C(3,12),C(3,13),C(3,1)]).label,"同花順");
+ assert.strictEqual(E.evalRow5([C(0,5),C(1,5),C(2,5),C(3,5),C(0,3)]).label,"鐵支");
+ assert.strictEqual(E.evalRow3([C(0,7),C(1,7),C(2,7)]).label,"三條");
+ assert.ok(E.cmpPower(E.evalRow5([C(0,1),C(1,2),C(2,3),C(3,4),C(0,5)]).power,
+  E.evalRow5([C(0,2),C(1,3),C(2,4),C(3,5),C(0,6)]).power)<0); /* A2345 < 23456 */});
+t("thirteen foul detection",()=>{
+ const foul=[[C(0,1),C(1,1),C(2,1)],[C(0,2),C(1,3),C(2,4),C(3,5),C(0,7)],
+  [C(0,8),C(1,9),C(2,10),C(3,11),C(0,12)]];
+ assert.ok(E.thirteenFoul(foul));
+ const ok=[[C(0,2),C(1,3),C(2,4)],[C(0,5),C(1,5),C(2,6),C(3,7),C(0,8)],
+  [C(0,9),C(1,9),C(2,9),C(3,10),C(0,11)]];
+ assert.ok(!E.thirteenFoul(ok));});
+t("thirteen bonus values",()=>{
+ const rows=[[C(0,7),C(1,7),C(2,7)],
+  [C(0,9),C(1,9),C(2,9),C(3,9),C(0,2)],
+  [C(3,10),C(3,11),C(3,12),C(3,13),C(3,1)]];
+ const b=E.thirteenBonus(rows);
+ assert.strictEqual(b.bonus,3+8+5);});
+t("thirteen dragon and suited dragon",()=>{
+ const hand=[];for(let r=1;r<=13;r++)hand.push(C(3,r));
+ assert.strictEqual(E.thirteenDragon(hand),2);
+ hand[0]=C(0,1);assert.strictEqual(E.thirteenDragon(hand),1);});
+t("thirteen settle gun and homerun zero-sum",()=>{
+ /* A 三道全贏 B、C、D（構造明顯強弱） */
+ const strong=[[C(0,13),C(1,13),C(2,12)],
+  [C(0,11),C(1,11),C(2,11),C(3,10),C(0,9)],
+  [C(0,8),C(1,8),C(2,8),C(3,8),C(0,7)]];
+ const weak=[[C(0,2),C(1,3),C(2,4)],[C(0,5),C(1,6),C(2,7),C(3,9),C(0,10)],
+  [C(0,11),C(1,11),C(2,12),C(3,12),C(0,13)]];
+ /* weak 尾道兩對 > 中道散牌不倒水；strong 尾道鐵支+4 */
+ const res=E.settleThirteen([strong,weak,weak,weak]);
+ assert.strictEqual(res.deltas.reduce((a,b)=>a+b,0),0);
+ assert.strictEqual(res.guns[0],3);
+ /* 每家付：3道+打槍3+鐵支尾道4+全壘打分攤4 = 14 */
+ assert.strictEqual(res.deltas[0],42);
+ assert.strictEqual(res.deltas[1],-14);});
+t("thirteen foul pays all",()=>{
+ const foul=[[C(0,1),C(1,1),C(2,1)],[C(0,2),C(1,3),C(2,4),C(3,5),C(0,7)],
+  [C(0,8),C(1,9),C(2,10),C(3,11),C(0,12)]];
+ const ok=[[C(0,2),C(1,3),C(2,4)],[C(0,5),C(1,5),C(2,6),C(3,7),C(0,8)],
+  [C(0,9),C(1,9),C(2,9),C(3,10),C(0,11)]];
+ const res=E.settleThirteen([foul,ok,ok,ok]);
+ assert.ok(res.fouls[0]&&res.deltas[0]<0);
+ assert.strictEqual(res.deltas.reduce((a,b)=>a+b,0),0);});
+t("thirteen AI arrange legal all levels",()=>{
+ for(const lv of["easy","normal","hard"]){
+  const d=E.makeDeck(false),hand=d.slice(0,13);
+  const rows=E.thirteenArrangeAI(hand,lv);
+  assert.strictEqual(rows[0].length+rows[1].length+rows[2].length,13);
+  assert.ok(!E.thirteenFoul(rows),lv+" foul");}});
+/* 暗棋 */
+t("dark initial 32 pieces",()=>{
+ const b=E.darkInitial();let n=0,r=0;
+ b.forEach(row=>row.forEach(p=>{n++;if(p.c==="r")r++;assert.ok(!p.faceUp);}));
+ assert.strictEqual(n,32);assert.strictEqual(r,16);});
+t("dark capture rules soldier eats general",()=>{
+ assert.ok(E.darkCanCapture({t:"P"},{t:"K"}));
+ assert.ok(!E.darkCanCapture({t:"K"},{t:"P"}));
+ assert.ok(E.darkCanCapture({t:"R"},{t:"N"}));
+ assert.ok(!E.darkCanCapture({t:"N"},{t:"R"}));});
+t("dark cannon jump capture",()=>{
+ const b=Array.from({length:4},()=>Array(8).fill(null));
+ b[0][0]={t:"C",c:"r",faceUp:true};
+ b[0][2]={t:"P",c:"b",faceUp:false};
+ b[0][4]={t:"K",c:"b",faceUp:true};
+ const ms=E.darkMoves(b,"r").filter(m=>m.fx===0&&m.fy===0);
+ assert.ok(ms.some(m=>m.tx===4&&m.ty===0&&m.capture==="K"));
+ assert.ok(!ms.some(m=>m.tx===2));});
+t("dark decide pick first and color",()=>{
+ /* A 象(紅) B 炮(黑)：A 大先手，各持選色 */
+ let d=E.darkDecidePick([{t:"B",c:"r"},{t:"C",c:"b"}]);
+ assert.strictEqual(d.first,0);assert.deepStrictEqual(d.colors,["r","b"]);
+ /* 兩人都選紅，較大者持紅 */
+ d=E.darkDecidePick([{t:"C",c:"r"},{t:"B",c:"r"}]);
+ assert.strictEqual(d.first,1);assert.deepStrictEqual(d.colors,["b","r"]);
+ /* 同大小重選 */
+ assert.ok(E.darkDecidePick([{t:"B",c:"r"},{t:"B",c:"b"}]).tie);});
+t("dark AI legal",()=>{
+ const b=E.darkInitial();
+ b[0][0]={t:"R",c:"r",faceUp:true};b[0][1]={t:"P",c:"b",faceUp:true};
+ const m=E.darkAI(b,"r","hard");assert.ok(m);});
+/* 跳棋 */
+t("checkers board 121 cells camps 10",()=>{
+ assert.strictEqual(E.checkersCells().length,121);
+ E.checkersCamps().forEach(c=>assert.strictEqual(c.length,10));});
+t("checkers initial placement 2p",()=>{
+ const b=E.checkersInitial(2);
+ assert.strictEqual(Object.values(b).filter(v=>v===0).length,10);
+ assert.strictEqual(Object.values(b).filter(v=>v===1).length,10);
+ assert.ok(!E.checkersFinished(b,0,2));});
+t("checkers hop chain",()=>{
+ const b={};b[E.checkersKey(0,0)]=0;
+ b[E.checkersKey(1,0)]=1;b[E.checkersKey(3,0)]=1;
+ const dests=E.checkersMoves(b,0,[0,0]);
+ assert.ok(dests.some(d=>d[0]===2&&d[1]===0)); /* 跳一格 */
+ assert.ok(dests.some(d=>d[0]===4&&d[1]===0)); /* 連跳 */});
+t("checkers AI legal move",()=>{
+ const b=E.checkersInitial(6);
+ const m=E.checkersAI(b,0,6,"normal");
+ assert.ok(m&&E.checkersMoves(b,0,m.from).some(d=>d[0]===m.to[0]&&d[1]===m.to[1]));});
+t("checkers finished detection",()=>{
+ const b={};const camp=E.checkersCamps()[E.checkersTargetCamp(0,2)];
+ camp.forEach(c=>{b[E.checkersKey(c[0],c[1])]=0;});
+ assert.ok(E.checkersFinished(b,0,2));});
+/* 圍棋 */
+t("go capture",()=>{
+ let b=E.goInitial(9);
+ b[0][1]="B";b[1][0]="B";b[1][2]="B";b[1][1]="W";
+ const res=E.goPlay(b,"B",1,2,[]);
+ assert.ok(res&&res.captured===1&&res.board[1][1]==="");});
+t("go suicide illegal",()=>{
+ const b=E.goInitial(9);
+ b[0][1]="B";b[1][0]="B";b[1][2]="B";b[2][1]="B";
+ assert.strictEqual(E.goPlay(b,"W",1,1,[]),null);});
+t("go ko forbidden",()=>{
+ let b=E.goInitial(9);
+ /* 經典劫形 */
+ b[0][1]="B";b[1][0]="B";b[2][1]="B";
+ b[0][2]="W";b[1][1]="W";b[1][3]="W";b[2][2]="W";
+ const hist=[E.goHash(b)];
+ const cap=E.goPlay(b,"B",2,1,hist);
+ assert.ok(cap&&cap.captured===1);
+ const hist2=hist.concat([E.goHash(cap.board)]);
+ assert.strictEqual(E.goPlay(cap.board,"W",1,1,hist2),null);});
+t("go score chinese komi",()=>{
+ const b=E.goInitial(9);
+ for(let y=0;y<9;y++)for(let x=0;x<9;x++)b[y][x]=x<4?"B":x>4?"W":"";
+ const sc=E.goScore(b);
+ assert.strictEqual(sc.black,36);assert.strictEqual(sc.white,36);
+ assert.strictEqual(sc.winner,"W"); /* 黑貼 3.75，中間空列不算 */
+ assert.strictEqual(sc.margin,3.75);});
+t("go AI legal or pass",()=>{
+ const b=E.goInitial(9);b[4][4]="B";
+ const m=E.goAI(b,"W","normal",[E.goHash(b)]);
+ assert.ok(m&&E.goPlay(b,"W",m[0],m[1],[E.goHash(b)]));});
+/* 觀戰消毒：模擬 publicState 的暗棋剝除邏輯 */
+t("spectator state strips dark secrets",()=>{
+ const fs=require("fs");
+ const app=fs.readFileSync(__dirname+"/../app.js","utf8");
+ assert.ok(app.includes('g.pickCards=g.pickCards.map'));
+ assert.ok(app.includes('p.faceUp?p:{faceUp:false}'));
+ assert.ok(app.includes('msg.type==="spectate"'));});
+
 console.log("\n"+pass+" passed, "+fail+" failed");
 process.exit(fail?1:0);

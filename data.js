@@ -7,7 +7,11 @@ var CHESS_GAMES=[
  {id:"big2",name:"大老二",emoji:"🃏",players:4,desc:"梅花3先出、一條龍最大，依剩餘張數結算"},
  {id:"blackjack",name:"21 點",emoji:"🂡",players:4,desc:"輪莊、莊家17停、黑傑克1.5倍、過五關"},
  {id:"dragon",name:"射龍門",emoji:"🐉",players:4,desc:"輪莊，撞柱賠2倍、同牌賠3倍"},
- {id:"niu",name:"妞妞",emoji:"🐮",players:4,desc:"輪莊，牛牛3倍、五公/四炸特殊牌型"}
+ {id:"niu",name:"妞妞",emoji:"🐮",players:4,desc:"輪莊，牛牛3倍、五公/四炸特殊牌型"},
+ {id:"thirteen",name:"13 支",emoji:"🎴",players:4,desc:"擺頭/中/尾三道比牌，特殊牌型加分，打槍/全壘打"},
+ {id:"darkchess",name:"半盤暗棋",emoji:"🌑",players:2,desc:"4×8 暗棋，選牌定先手與顏色，炮隔子跳吃"},
+ {id:"checkers",name:"跳棋",emoji:"⭐",players:6,minPlayers:2,playersLabel:"2–6",desc:"六角星棋盤連跳，先到對角名次結算"},
+ {id:"go",name:"圍棋",emoji:"⚪",players:2,desc:"主持人選 9/13/19 路，中國規則數子，黑貼 3 又 3/4 子"}
 ];
 function shuffleArr(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function makeDeck(withJoker){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=13;r++)d.push({s:s,r:r});if(withJoker)d.push({s:4,r:0});return shuffleArr(d);}
@@ -198,10 +202,314 @@ function niuCompare(aCards,bCards){var a=niuEval(aCards),b=niuEval(bCards);
  var am=Math.max.apply(null,aCards.map(big2Val)),bm=Math.max.apply(null,bCards.map(big2Val));
  return am>bm?1:am<bm?-1:0;}
 
+/* ===== 13 支 ===== */
+function pokerRankVal(r){return r===1?14:r;}
+function evalRow3(cards){var rs=cards.map(function(c){return pokerRankVal(c.r);}).sort(function(a,b){return b-a;});
+ var counts={};rs.forEach(function(r){counts[r]=(counts[r]||0)+1;});
+ var groups=Object.keys(counts).map(function(r){return{r:+r,n:counts[r]};})
+  .sort(function(a,b){return b.n-a.n||b.r-a.r;});
+ if(groups[0].n===3)return{cat:3,label:"三條",power:[3,groups[0].r]};
+ if(groups[0].n===2)return{cat:1,label:"一對",power:[1,groups[0].r,groups[1].r]};
+ return{cat:0,label:"散牌",power:[0].concat(rs)};}
+function evalRow5(cards){var rs=cards.map(function(c){return pokerRankVal(c.r);});
+ var flush=cards.every(function(c){return c.s===cards[0].s;});
+ var uniq=Array.from(new Set(rs)).sort(function(a,b){return b-a;});
+ var straightHigh=0;
+ if(uniq.length===5){if(uniq[0]-uniq[4]===4)straightHigh=uniq[0];
+  else if(JSON.stringify(uniq)==="[14,5,4,3,2]")straightHigh=5;}
+ var counts={};rs.forEach(function(r){counts[r]=(counts[r]||0)+1;});
+ var groups=Object.keys(counts).map(function(r){return{r:+r,n:counts[r]};})
+  .sort(function(a,b){return b.n-a.n||b.r-a.r;});
+ var tb=groups.map(function(g){return g.r;});
+ if(straightHigh&&flush)return{cat:8,label:"同花順",power:[8,straightHigh]};
+ if(groups[0].n===4)return{cat:7,label:"鐵支",power:[7].concat(tb)};
+ if(groups[0].n===3&&groups[1].n===2)return{cat:6,label:"葫蘆",power:[6].concat(tb)};
+ if(flush)return{cat:5,label:"同花",power:[5].concat(rs.slice().sort(function(a,b){return b-a;}))};
+ if(straightHigh)return{cat:4,label:"順子",power:[4,straightHigh]};
+ if(groups[0].n===3)return{cat:3,label:"三條",power:[3].concat(tb)};
+ if(groups[0].n===2&&groups[1].n===2)return{cat:2,label:"兩對",power:[2].concat(tb)};
+ if(groups[0].n===2)return{cat:1,label:"一對",power:[1].concat(tb)};
+ return{cat:0,label:"散牌",power:[0].concat(rs.slice().sort(function(a,b){return b-a;}))};}
+function cmpPower(a,b){var n=Math.max(a.length,b.length);
+ for(var i=0;i<n;i++){var d=(a[i]||0)-(b[i]||0);if(d)return d>0?1:-1;}return 0;}
+function evalRow(cards){return cards.length===3?evalRow3(cards):evalRow5(cards);}
+function thirteenFoul(rows){var f=evalRow3(rows[0]),m=evalRow5(rows[1]),b=evalRow5(rows[2]);
+ return cmpPower(f.power,m.power)>0||cmpPower(m.power,b.power)>0;}
+function thirteenDragon(hand){var ranks={};hand.forEach(function(c){ranks[c.r]=1;});
+ for(var r=1;r<=13;r++)if(!ranks[r])return 0;
+ return hand.every(function(c){return c.s===hand[0].s;})?2:1;}
+function thirteenBonus(rows){var bonus=0,labels=[];
+ if(evalRow3(rows[0]).cat===3){bonus+=3;labels.push("頭道三條+3");}
+ var m=evalRow5(rows[1]),b=evalRow5(rows[2]);
+ if(m.cat===7){bonus+=8;labels.push("中道鐵支+8");}
+ if(m.cat===8){bonus+=10;labels.push("中道同花順+10");}
+ if(b.cat===7){bonus+=4;labels.push("尾道鐵支+4");}
+ if(b.cat===8){bonus+=5;labels.push("尾道同花順+5");}
+ return{bonus:bonus,labels:labels};}
+/* 回傳每家單位數增減（零和）。倒水：對非倒水家全賠（3 道＋對方特殊加分，不另計打槍）；倒水互不賠。
+   一條龍亮牌即贏：每家付 36（同花 72），龍與龍互抵。特殊加分由每位對手支付，與該道勝負無關。 */
+function settleThirteen(allRows){var n=allRows.length,deltas=Array(n).fill(0);
+ var dragons=allRows.map(function(rows){return thirteenDragon(rows[0].concat(rows[1],rows[2]));});
+ var fouls=allRows.map(function(rows){return thirteenFoul(rows);});
+ var bonuses=allRows.map(function(rows){return thirteenBonus(rows).bonus;});
+ var guns=Array(n).fill(0);
+ for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){
+  if(dragons[i]||dragons[j]){
+   var di=dragons[i]===2?72:dragons[i]===1?36:0,dj=dragons[j]===2?72:dragons[j]===1?36:0;
+   deltas[i]+=di-dj;deltas[j]+=dj-di;continue;}
+  if(fouls[i]&&fouls[j])continue;
+  if(fouls[i]||fouls[j]){var loser=fouls[i]?i:j,winner=fouls[i]?j:i;
+   var amt=3+bonuses[winner];deltas[winner]+=amt;deltas[loser]-=amt;continue;}
+  var winsI=0,winsJ=0;
+  for(var r=0;r<3;r++){var c=cmpPower(evalRow(allRows[i][r]).power,evalRow(allRows[j][r]).power);
+   if(c>0){deltas[i]+=1;deltas[j]-=1;winsI++;}else if(c<0){deltas[j]+=1;deltas[i]-=1;winsJ++;}}
+  if(winsI===3){deltas[i]+=3;deltas[j]-=3;guns[i]++;}
+  if(winsJ===3){deltas[j]+=3;deltas[i]-=3;guns[j]++;}
+  deltas[i]+=bonuses[i]-bonuses[j];deltas[j]+=bonuses[j]-bonuses[i];}
+ for(var k=0;k<n;k++)if(guns[k]===n-1&&n>2){deltas[k]+=12;
+  for(var m=0;m<n;m++)if(m!==k)deltas[m]-=12/(n-1);}
+ return{deltas:deltas,dragons:dragons,fouls:fouls,bonuses:bonuses,guns:guns};}
+function thirteenScoreRows(rows){if(thirteenFoul(rows))return -1e9;
+ var s=thirteenBonus(rows).bonus*1000;
+ s+=evalRow5(rows[2]).cat*120+evalRow5(rows[1]).cat*100+evalRow3(rows[0]).cat*80;
+ s+=evalRow5(rows[2]).power[1]*2+evalRow5(rows[1]).power[1]*1.5+evalRow3(rows[0]).power[1];
+ return s;}
+function thirteenArrangeAI(hand,level){
+ if(thirteenDragon(hand))return[hand.slice(0,3),hand.slice(3,8),hand.slice(8,13)];
+ var best=null,bestScore=-Infinity,tries=0;
+ var maxTries=level==="hard"?Infinity:level==="normal"?4000:200;
+ var fronts=combos(hand,3);
+ outer:for(var fi=0;fi<fronts.length;fi++){
+  var rest1=hand.filter(function(c){return fronts[fi].indexOf(c)<0;});
+  var mids=combos(rest1,5);
+  for(var mi=0;mi<mids.length;mi++){
+   var back=rest1.filter(function(c){return mids[mi].indexOf(c)<0;});
+   var rows=[fronts[fi],mids[mi],back];
+   if(level==="easy"){if(!thirteenFoul(rows)&&Math.random()<0.3)return rows;}
+   else{var s=thirteenScoreRows(rows);if(s>bestScore){bestScore=s;best=rows;}}
+   if(++tries>=maxTries)break outer;}}
+ if(best)return best;
+ /* 簡單或找不到：隨機洗到合法 */
+ for(var t=0;t<500;t++){var sh=shuffleArr(hand);
+  var r2=[sh.slice(0,3),sh.slice(3,8),sh.slice(8,13)];
+  if(!thirteenFoul(r2))return r2;}
+ var sorted=hand.slice().sort(function(a,b){return pokerRankVal(a.r)-pokerRankVal(b.r);});
+ return[sorted.slice(0,3),sorted.slice(3,8),sorted.slice(8,13)];}
+
+/* ===== 半盤暗棋 ===== */
+var DARK_RANK={K:7,A:6,B:5,R:4,N:3,C:2,P:1};
+var DARK_NAME={r:{K:"帥",A:"仕",B:"相",R:"俥",N:"傌",C:"炮",P:"兵"},
+               b:{K:"將",A:"士",B:"象",R:"車",N:"馬",C:"包",P:"卒"}};
+function darkInitial(){var pieces=[];
+ ["r","b"].forEach(function(c){[["K",1],["A",2],["B",2],["R",2],["N",2],["C",2],["P",5]].forEach(function(tc){
+  for(var i=0;i<tc[1];i++)pieces.push({t:tc[0],c:c,faceUp:false});});});
+ pieces=shuffleArr(pieces);var board=[];
+ for(var y=0;y<4;y++)board.push(pieces.slice(y*8,y*8+8));
+ return board;}
+function darkCanCapture(att,def){if(att.t==="P"&&def.t==="K")return true;
+ if(att.t==="K"&&def.t==="P")return false;
+ return DARK_RANK[att.t]>=DARK_RANK[def.t];}
+function darkMoves(board,color){var moves=[],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(var y=0;y<4;y++)for(var x=0;x<8;x++){var p=board[y][x];if(!p)continue;
+  if(!p.faceUp){moves.push({kind:"flip",fx:x,fy:y,tx:x,ty:y});continue;}
+  if(p.c!==color)continue;
+  dirs.forEach(function(d){var nx=x+d[0],ny=y+d[1];
+   if(nx<0||ny<0||nx>7||ny>3)return;var q=board[ny][nx];
+   if(!q)moves.push({kind:"move",fx:x,fy:y,tx:nx,ty:ny});
+   else if(p.t!=="C"&&q.faceUp&&q.c!==color&&darkCanCapture(p,q))
+    moves.push({kind:"move",fx:x,fy:y,tx:nx,ty:ny,capture:q.t});});
+  if(p.t==="C")dirs.forEach(function(d){var nx=x,ny=y,screen=false;
+   while(true){nx+=d[0];ny+=d[1];if(nx<0||ny<0||nx>7||ny>3)break;var q=board[ny][nx];
+    if(!screen){if(q)screen=true;}
+    else if(q){if(q.faceUp&&q.c!==color)
+     moves.push({kind:"move",fx:x,fy:y,tx:nx,ty:ny,capture:q.t});break;}}});}
+ return moves;}
+function darkApply(board,m,fullBoard){var nb=board.map(function(r){return r.slice();});
+ if(m.kind==="flip"){var src=fullBoard?fullBoard[m.fy][m.fx]:nb[m.fy][m.fx];
+  nb[m.fy][m.fx]={t:src.t,c:src.c,faceUp:true};}
+ else{nb[m.ty][m.tx]=nb[m.fy][m.fx];nb[m.fy][m.fx]=null;}
+ return nb;}
+function darkCount(board,color){var n=0;
+ board.forEach(function(row){row.forEach(function(p){if(p&&p.c===color)n++;});});return n;}
+/* 選牌定先手/顏色：picks=[牌A,牌B]，回傳 {tie, first:0|1, colors:[c0,c1]} */
+function darkDecidePick(picks){var ra=DARK_RANK[picks[0].t],rb=DARK_RANK[picks[1].t];
+ if(ra===rb)return{tie:true};
+ var first=ra>rb?0:1,colors=[null,null];
+ if(picks[0].c===picks[1].c){colors[first]=picks[first].c;
+  colors[1-first]=picks[first].c==="r"?"b":"r";}
+ else{colors[0]=picks[0].c;colors[1]=picks[1].c;}
+ return{tie:false,first:first,colors:colors};}
+function darkAI(board,color,level){var moves=darkMoves(board,color);if(!moves.length)return null;
+ if(level==="easy")return moves[Math.floor(Math.random()*moves.length)];
+ var foe=color==="r"?"b":"r",best=-Infinity,bm=moves[0];
+ moves.forEach(function(m){var s=Math.random()*4;
+  if(m.kind==="flip")s+=level==="hard"?14:10;
+  else if(m.capture)s+=DARK_RANK[m.capture]*10;
+  /* 避免走到被吃的位置（困難更重視） */
+  if(m.kind==="move"&&level!=="easy"){var nb=darkApply(board,m);
+   var danger=darkMoves(nb,foe).some(function(om){
+    return om.kind==="move"&&om.tx===m.tx&&om.ty===m.ty;});
+   if(danger)s-=DARK_RANK[board[m.fy][m.fx].t]*(level==="hard"?9:5);}
+  if(s>best){best=s;bm=m;}});
+ return bm;}
+
+/* ===== 跳棋 ===== */
+/* 軸座標 (q,r)，s=-q-r；中央六角半徑4＋六個三角營地 */
+function checkersCells(){var cells=[],seen={};
+ function add(q,r){var k=q+","+r;if(!seen[k]){seen[k]=1;cells.push([q,r]);}}
+ for(var q=-4;q<=4;q++)for(var r=-4;r<=4;r++){var s=-q-r;
+  if(Math.abs(s)<=4)add(q,r);}
+ checkersCamps().forEach(function(camp){camp.forEach(function(c){add(c[0],c[1]);});});
+ return cells;}
+function checkersCamps(){var camps=[];
+ /* 六個方向的三角：以 q>4 為例，其餘旋轉 */
+ var base=[];for(var q=5;q<=8;q++)for(var r=-4;r<=-4+(8-q);r++)base.push([q,r]);
+ for(var k=0;k<6;k++){var camp=base.map(function(c){
+   var qq=c[0],rr=c[1];
+   for(var i=0;i<k;i++){var nq=-rr,nr=qq+rr;qq=nq;rr=nr;}
+   return[qq,rr];});
+  camps.push(camp);}
+ return camps;}
+var CHECKERS_DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+function checkersKey(q,r){return q+","+r;}
+function checkersBoardSet(){var set={};
+ checkersCells().forEach(function(c){set[checkersKey(c[0],c[1])]=1;});return set;}
+function checkersMoves(board,seat,from){var set=checkersBoardSet(),out=[],seenDest={};
+ var q=from[0],r=from[1];
+ CHECKERS_DIRS.forEach(function(d){var nq=q+d[0],nr=r+d[1],k=checkersKey(nq,nr);
+  if(set[k]&&board[k]==null){out.push([nq,nr]);seenDest[k]=1;}});
+ /* 連跳 BFS */
+ var visited={};visited[checkersKey(q,r)]=1;
+ var queue=[[q,r]];
+ while(queue.length){var cur=queue.shift();
+  CHECKERS_DIRS.forEach(function(d){
+   var mq=cur[0]+d[0],mr=cur[1]+d[1],tq=cur[0]+d[0]*2,tr=cur[1]+d[1]*2;
+   var mk=checkersKey(mq,mr),tk=checkersKey(tq,tr);
+   if(set[tk]&&board[mk]!=null&&board[tk]==null&&!visited[tk]){
+    visited[tk]=1;queue.push([tq,tr]);
+    if(!seenDest[tk]){out.push([tq,tr]);seenDest[tk]=1;}}});}
+ return out;}
+function checkersAllMoves(board,seat){var out=[];
+ Object.keys(board).forEach(function(k){if(board[k]!==seat)return;
+  var parts=k.split(",").map(Number);
+  checkersMoves(board,seat,parts).forEach(function(to){
+   out.push({from:parts,to:to});});});
+ return out;}
+function checkersCampForSeat(seat,n){var order={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]};
+ return order[n][seat];}
+function checkersInitial(n){var board={},camps=checkersCamps();
+ for(var seat=0;seat<n;seat++){var camp=camps[checkersCampForSeat(seat,n)];
+  camp.forEach(function(c){board[checkersKey(c[0],c[1])]=seat;});}
+ return board;}
+function checkersTargetCamp(seat,n){return (checkersCampForSeat(seat,n)+3)%6;}
+function checkersFinished(board,seat,n){var camp=checkersCamps()[checkersTargetCamp(seat,n)];
+ return camp.every(function(c){return board[checkersKey(c[0],c[1])]===seat;});}
+function checkersProgress(board,seat,n){var camp=checkersCamps()[checkersTargetCamp(seat,n)];
+ var cx=0,cy=0;camp.forEach(function(c){cx+=c[0];cy+=c[1];});cx/=10;cy/=10;
+ var s=0;Object.keys(board).forEach(function(k){if(board[k]!==seat)return;
+  var p=k.split(",").map(Number);
+  var dq=p[0]-cx,dr=p[1]-cy,ds=(-p[0]-p[1])-(-cx-cy);
+  s+=(Math.abs(dq)+Math.abs(dr)+Math.abs(ds))/2;});
+ return -s;}
+function checkersAI(board,seat,n,level){var moves=checkersAllMoves(board,seat);
+ if(!moves.length)return null;
+ if(level==="easy"&&Math.random()<0.6)return moves[Math.floor(Math.random()*moves.length)];
+ var base=checkersProgress(board,seat,n),best=-Infinity,bm=moves[0];
+ moves.forEach(function(m){var nb=Object.assign({},board);
+  delete nb[checkersKey(m.from[0],m.from[1])];
+  nb[checkersKey(m.to[0],m.to[1])]=seat;
+  var gain=checkersProgress(nb,seat,n)-base;
+  var s=gain*(level==="hard"?10:7)+Math.random()*(level==="hard"?1:4);
+  if(checkersFinished(nb,seat,n))s+=1000;
+  if(s>best){best=s;bm=m;}});
+ return bm;}
+
+/* ===== 圍棋 ===== */
+function goInitial(size){return Array.from({length:size},function(){return Array(size).fill("");});}
+function goGroup(board,x,y){var size=board.length,color=board[y][x],stones=[],libs={},seen={};
+ var stack=[[x,y]];seen[x+","+y]=1;
+ while(stack.length){var cur=stack.pop();stones.push(cur);
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var nx=cur[0]+d[0],ny=cur[1]+d[1];
+   if(nx<0||ny<0||nx>=size||ny>=size)return;var k=nx+","+ny;
+   if(!board[ny][nx])libs[k]=1;
+   else if(board[ny][nx]===color&&!seen[k]){seen[k]=1;stack.push([nx,ny]);}});}
+ return{stones:stones,liberties:Object.keys(libs).length};}
+function goHash(board){return board.map(function(r){return r.map(function(c){return c||".";}).join("");}).join("/");}
+/* history: 之前盤面 hash 陣列（全域同形禁著，含劫） */
+function goPlay(board,color,x,y,history){var size=board.length;
+ if(x<0||y<0||x>=size||y>=size||board[y][x])return null;
+ var nb=board.map(function(r){return r.slice();});nb[y][x]=color;
+ var foe=color==="B"?"W":"B",captured=0;
+ [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var nx=x+d[0],ny=y+d[1];
+  if(nx<0||ny<0||nx>=size||ny>=size||nb[ny][nx]!==foe)return;
+  var g=goGroup(nb,nx,ny);
+  if(g.liberties===0){captured+=g.stones.length;
+   g.stones.forEach(function(s){nb[s[1]][s[0]]="";});}});
+ if(goGroup(nb,x,y).liberties===0)return null; /* 禁著點/自殺 */
+ if(history&&history.indexOf(goHash(nb))>=0)return null; /* 劫/同形 */
+ return{board:nb,captured:captured};}
+function goScore(board){var size=board.length,black=0,white=0,seen={};
+ for(var y=0;y<size;y++)for(var x=0;x<size;x++){var c=board[y][x];
+  if(c==="B")black++;else if(c==="W")white++;
+  else if(!seen[x+","+y]){var region=[],borders={},stack=[[x,y]];
+   seen[x+","+y]=1;
+   while(stack.length){var cur=stack.pop();region.push(cur);
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var nx=cur[0]+d[0],ny=cur[1]+d[1];
+     if(nx<0||ny<0||nx>=size||ny>=size)return;var k=nx+","+ny;
+     if(!board[ny][nx]){if(!seen[k]){seen[k]=1;stack.push([nx,ny]);}}
+     else borders[board[ny][nx]]=1;});}
+   var bs=Object.keys(borders);
+   if(bs.length===1){if(bs[0]==="B")black+=region.length;else white+=region.length;}}}
+ var komi=3.75; /* 中國規則黑貼 3 又 3/4 子 */
+ return{black:black,white:white,komi:komi,
+  winner:black-komi>white?"B":"W",margin:Math.abs(black-komi-white)};}
+function goAI(board,color,level,history){var size=board.length,foe=color==="B"?"W":"B";
+ var cands=[];
+ for(var y=0;y<size;y++)for(var x=0;x<size;x++){if(board[y][x])continue;
+  var near=false;
+  for(var dy=-2;dy<=2&&!near;dy++)for(var dx=-2;dx<=2;dx++){
+   var nx=x+dx,ny=y+dy;
+   if(nx>=0&&ny>=0&&nx<size&&ny<size&&board[ny][nx]){near=true;break;}}
+  if(near||(x===Math.floor(size/2)&&y===Math.floor(size/2)))cands.push([x,y]);}
+ var legal=cands.map(function(c){return{c:c,res:goPlay(board,color,c[0],c[1],history)};})
+  .filter(function(o){return o.res;});
+ if(!legal.length)return null;
+ if(level==="easy")return legal[Math.floor(Math.random()*legal.length)].c;
+ var best=-Infinity,bm=null;
+ legal.forEach(function(o){var x=o.c[0],y=o.c[1],s=Math.random()*(level==="hard"?2:6);
+  s+=o.res.captured*30;
+  /* 救自己被打吃的棋 */
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var nx=x+d[0],ny=y+d[1];
+   if(nx<0||ny<0||nx>=size||ny>=size)return;
+   if(board[ny][nx]===color&&goGroup(board,nx,ny).liberties===1)s+=18;
+   if(board[ny][nx]===foe&&goGroup(board,nx,ny).liberties===2)s+=10;});
+  var libs=goGroup(o.res.board,x,y).liberties;
+  if(libs===1&&o.res.captured===0)s-=25; /* 自陷打吃 */
+  s+=Math.min(libs,4)*2;
+  /* 不填自己的眼（四鄰皆己方且無提子） */
+  var eye=[[1,0],[-1,0],[0,1],[0,-1]].every(function(d){var nx=x+d[0],ny=y+d[1];
+   return nx<0||ny<0||nx>=size||ny>=size||board[ny][nx]===color;});
+  if(eye&&o.res.captured===0)s-=40;
+  /* 靠近邊角的開局價值 */
+  var edge=Math.min(x,y,size-1-x,size-1-y);
+  if(edge===2||edge===3)s+=3;if(edge===0)s-=4;
+  if(s>best){best=s;bm=o.c;}});
+ if(best<-20)return null; /* 無好棋就停一手 */
+ return bm;}
+
 if(typeof module!=="undefined"&&module.exports){module.exports={
  CHESS_GAMES:CHESS_GAMES,makeDeck:makeDeck,cardLabel:cardLabel,rankLabel:rankLabel,SUITS:SUITS,
  tttWinner:tttWinner,tttAI:tttAI,gomokuWin:gomokuWin,gomokuAI:gomokuAI,
  xqInitial:xqInitial,xqLegalMoves:xqLegalMoves,xqApply:xqApply,xqInCheck:xqInCheck,xqAI:xqAI,XQ_NAME:XQ_NAME,
  big2Classify:big2Classify,big2Beats:big2Beats,big2Dragon:big2Dragon,big2AI:big2AI,big2Sort:big2Sort,big2Val:big2Val,
  bjValue:bjValue,bjIsBlackjack:bjIsBlackjack,dragonResult:dragonResult,niuEval:niuEval,niuCompare:niuCompare,
- shuffleArr:shuffleArr,combos:combos};}
+ shuffleArr:shuffleArr,combos:combos,
+ evalRow:evalRow,evalRow3:evalRow3,evalRow5:evalRow5,cmpPower:cmpPower,
+ thirteenFoul:thirteenFoul,thirteenDragon:thirteenDragon,thirteenBonus:thirteenBonus,
+ settleThirteen:settleThirteen,thirteenArrangeAI:thirteenArrangeAI,
+ DARK_RANK:DARK_RANK,DARK_NAME:DARK_NAME,darkInitial:darkInitial,darkCanCapture:darkCanCapture,
+ darkMoves:darkMoves,darkApply:darkApply,darkCount:darkCount,darkDecidePick:darkDecidePick,darkAI:darkAI,
+ checkersCells:checkersCells,checkersCamps:checkersCamps,checkersMoves:checkersMoves,
+ checkersAllMoves:checkersAllMoves,checkersInitial:checkersInitial,checkersFinished:checkersFinished,
+ checkersCampForSeat:checkersCampForSeat,checkersTargetCamp:checkersTargetCamp,checkersAI:checkersAI,checkersKey:checkersKey,
+ goInitial:goInitial,goGroup:goGroup,goHash:goHash,goPlay:goPlay,goScore:goScore,goAI:goAI};}

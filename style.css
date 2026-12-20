@@ -66,3 +66,48 @@ label.lab{display:block;font-weight:900;margin:12px 0 8px;font-size:15px;}
 .toast.show{transform:translateX(-50%) translateY(0);}
 footer{text-align:center;color:#7fa58c;font-size:12.5px;margin-top:26px;}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+/* 第二期：13支/暗棋/跳棋/圍棋/電視觀戰 */
+.thirteen-card{position:relative;display:inline-block;}
+.assign-tag{position:absolute;top:-8px;right:-4px;background:var(--gold);color:#3a2603;border-radius:999px;
+ padding:1px 8px;font-size:12px;font-weight:900;border:1.5px solid #ffe9b0;}
+.thirteen-row{justify-content:flex-start;align-items:center;}
+.row-tag{font-weight:900;color:var(--gold);min-width:92px;}
+.thirteen-player{border-top:1.5px dashed rgba(255,255,255,.25);padding:6px 0;}
+.board-dark{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:640px;margin:12px auto;
+ background:linear-gradient(180deg,#e8c98a,#d9a45b);padding:10px;border-radius:16px;}
+.dark-cell{min-height:0;aspect-ratio:1;padding:0;border-radius:50%;font-size:clamp(15px,4.5vw,26px);font-weight:900;
+ background:rgba(255,248,234,.55);border:1.5px solid rgba(120,72,20,.5);box-shadow:none;color:#222;}
+.dark-cell.r{color:#c21837;background:#fff3d6;border-color:#c21837;}
+.dark-cell.b{color:#222;background:#f3ead8;border-color:#222;}
+.dark-cell.back{background:repeating-linear-gradient(45deg,#5b4a8a,#5b4a8a 6px,#42356b 6px,#42356b 12px);color:#fff;font-size:18px;}
+.dark-cell.empty{background:rgba(120,72,20,.18);}
+.dark-cell.sel{outline:3px solid var(--red);}
+.dark-cell.hint-move{outline:3px solid #1f7a4d;background:#cdeccd;}
+.board-checkers{max-width:640px;margin:12px auto;background:linear-gradient(180deg,#2c5f46,#1d4531);
+ border-radius:22px;padding:8px;border:1px solid var(--border);}
+.board-checkers svg{width:100%;height:auto;display:block;}
+.ck-cell{fill:rgba(0,0,0,.35);stroke:rgba(255,255,255,.25);stroke-width:1;cursor:pointer;}
+.ck-cell.dest{fill:#cdeccd;stroke:#1f7a4d;stroke-width:2.5;}
+.ck-piece{stroke:rgba(0,0,0,.45);stroke-width:1.5;cursor:pointer;}
+.ck-piece.sel{stroke:#fff;stroke-width:3.5;}
+.seat-fill-0{fill:#e8364f;}.seat-fill-1{fill:#4361ee;}.seat-fill-2{fill:#2fbf71;}
+.seat-fill-3{fill:#f2b33d;}.seat-fill-4{fill:#9b5de5;}.seat-fill-5{fill:#00b4d8;}
+.seat-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;border:1.5px solid rgba(255,255,255,.6);}
+.seat-0{background:#e8364f;}.seat-1{background:#4361ee;}.seat-2{background:#2fbf71;}
+.seat-3{background:#f2b33d;}.seat-4{background:#9b5de5;}.seat-5{background:#00b4d8;}
+.board-go-wrap{overflow:auto;max-width:100%;}
+.board-weiqi{display:grid;gap:1px;margin:12px auto;background:#d9a45b;padding:8px;border-radius:16px;}
+.board-weiqi.size-9{max-width:520px;}.board-weiqi.size-13{max-width:620px;}
+.board-weiqi.size-19{width:760px;max-width:none;}
+.board-weiqi button{min-height:0;aspect-ratio:1;padding:0;border:none;border-radius:50%;
+ background:rgba(120,72,20,.25);box-shadow:none;font-size:0;position:relative;}
+.board-weiqi button.B::after,.board-weiqi button.W::after{content:"";position:absolute;inset:3%;border-radius:50%;}
+.board-weiqi button.B::after{background:radial-gradient(circle at 35% 30%,#666,#000);}
+.board-weiqi button.W::after{background:radial-gradient(circle at 35% 30%,#fff,#bbb);}
+.board-weiqi button.last{outline:2px solid var(--red);}
+.tv-layout{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start;}
+@media(max-width:900px){.tv-layout{grid-template-columns:1fr;}}
+.tv-title{font-size:clamp(28px,4vw,44px);text-align:center;margin:6px 0;}
+.tv-msg{font-size:clamp(18px,2.4vw,26px);}
+.tv-side .player-row{font-size:19px;padding:13px 14px;}
+.tv-layout button:focus-visible{outline:4px solid var(--gold);outline-offset:3px;}
