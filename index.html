@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>棋牌對戰</title>
+<meta name="description" content="線上即時棋牌對戰：象棋、五子棋、大老二、21點、射龍門、妞妞，AI 補位與代打，籌碼制。">
+<meta name="theme-color" content="#0b241a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="kicker">♟️🃏 線上即時對戰</div>
+ <h1>棋牌<span class="r">對戰</span></h1>
+ <p class="sub">籌碼制 · AI 補位與代打 · 每人起始 300 籌碼，輸光自動補碼</p>
+</header>
+<main id="app" aria-live="polite"></main>
+<footer>朋友同場連線對戰 · 主持人開房分享連結即可加入</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="data.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
