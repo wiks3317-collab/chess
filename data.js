@@ -6,7 +6,7 @@ var CHESS_GAMES=[
  {id:"xiangqi",name:"全盤象棋",emoji:"♟️",players:2,desc:"完整規則，將死/困斃獲勝，贏家得 50 籌碼"},
  {id:"big2",name:"大老二",emoji:"🃏",players:4,desc:"梅花3先出、一條龍最大，依剩餘張數結算"},
  {id:"blackjack",name:"21 點",emoji:"🂡",players:4,desc:"輪莊、莊家17停、黑傑克1.5倍、過五關"},
- {id:"dragon",name:"射龍門",emoji:"🐉",players:4,desc:"先看門柱再決定射/不射；同點才猜大小，撞柱2倍、同牌3倍"},
+ {id:"dragon",name:"射龍門",emoji:"🐉",players:4,desc:"底池制無莊家，輪流拿門柱射/不射；同點猜大小，底池歸零或有人輸光結束"},
  {id:"niu",name:"妞妞",emoji:"🐮",players:4,desc:"輪莊，牛牛3倍、五公/四炸特殊牌型"},
  {id:"thirteen",name:"13 支",emoji:"🎴",players:4,desc:"擺頭/中/尾三道比牌，特殊牌型加分，打槍/全壘打"},
  {id:"darkchess",name:"半盤暗棋",emoji:"🌑",players:2,desc:"4×8 暗棋，選牌定先手與顏色，炮隔子跳吃"},

@@ -21,51 +21,106 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
 (async()=>{
  w.document.getElementById("nameInput").value="測試";
  const appHTML=()=>w.document.getElementById("app").innerHTML;
- /* 射龍門新規則：先公開門柱，再決定射/不射（不先下注） */
- run("soloPlay();settings.game='dragon';startGame();"+
-     "window.__dealerMe=state.game.dealer===myId;window.__stage=state.game.stage;"+
-     "window.__posts=state.game.posts?Object.keys(state.game.posts).length:0;"+
-     "window.__turnMe=state.game.turn===myId;");
- t("solo dragon: human is not dealer first round",w.__dealerMe===false);
- t("solo dragon: posts dealt first, decision stage (no pre-bet)",w.__stage==="dragon"&&w.__posts===3);
- t("solo dragon: human decides first",w.__turnMe===true);
- t("shoot/pass buttons visible, no guess for distinct posts or guess only same",
+ /* 射龍門底池制：無莊家、輪流拿牌、只顯示當前玩家 */
+ run("soloPlay();settings.game='dragon';settings.dragonAnte=20;startGame();"+
+     "window.__pot=state.game.pot;window.__chips=state.players.map(p=>p.chips);"+
+     "window.__dealer=state.game.dealer;window.__stage=state.game.stage;"+
+     "window.__posts=Object.keys(state.game.posts).length;window.__turnMe=state.game.turn===myId;");
+ t("dragon pot antes collected",w.__pot===80&&w.__chips.every(c=>c===280));
+ t("dragon has no dealer",w.__dealer===null&&!appHTML().includes("👑 莊家"));
+ t("dragon only current posts dealt",w.__stage==="dragon"&&w.__posts===1&&w.__turnMe===true);
+ t("dragon pot big display + shoot/pass buttons",
+   appHTML().includes("dragon-pot")&&appHTML().includes("底池")&&
    appHTML().includes("不射")&&appHTML().includes("🎯 射"));
- t("status chips visible",appHTML().includes("status-chip")&&appHTML().includes("看門柱決定射/不射"));
- t("dealer marked with crown",appHTML().includes("👑"));
- t("merged player rows: chips in card-player head, no separate player-row table",
-   appHTML().includes("card-player")&&appHTML().includes("player-head")&&
-   appHTML().includes("🪙")&&!appHTML().includes('class="player-row'));
+ t("dragon only one expanded dragon row",
+   (appHTML().match(/dragon-row/g)||[]).length===1);
+ t("status chips show pot",appHTML().includes("status-chip")&&appHTML().includes("底池 🪙 80"));
+ t("merged player rows: chips right, no separate table",
+   appHTML().includes("player-head")&&appHTML().includes("🪙")&&
+   (appHTML().match(/card-player/g)||[]).length===1);
  t("card face components rendered",appHTML().includes("pcard")&&appHTML().includes("pc-center"));
- t("dragon row rendered",appHTML().includes("dragon-row"));
- /* 人類不射，AI 依間距自行決定，整局完成 */
- run("sendAction({kind:'dragonPass'});window.__passed=state.game.results[myId].passed;");
- t("dragon pass accepted, no chips lost",w.__passed===true);
- for(let i=0;i<20;i++){run("window.__over=state.game.over;");if(w.__over)break;await sleep(500);}
- run("window.__over2=state.game.over;window.__results=Object.keys(state.game.results||{}).length;");
- t("dragon round completes after pass + AI decisions",w.__over2===true&&w.__results===3);
- /* 再來一局：人類射（強制寬門柱驗證射注結算） */
- run("startGame();hostPosts[myId]=[{s:0,r:2},{s:1,r:12}];state.game.posts[myId]=hostPosts[myId];"+
-     "hostHands[myId]=hostPosts[myId];state.game.turn=myId;render();"+
-     "window.__stage3=state.game.stage;");
- t("dragon redeal decision stage",w.__stage3==="dragon");
+ /* 不射換下一位，底池不變 */
+ run("sendAction({kind:'dragonPass'});window.__pot2=state.game.pot;"+
+     "window.__turn2=state.game.turn;window.__passed=state.game.lastResult.passed;");
+ t("dragon pass advances turn, pot unchanged",
+   w.__passed===true&&w.__pot2===80&&w.__turn2!==w.__turnMe);
+ /* 射注不可超過底池；射中從底池拿，籌碼守恆 */
+ run("clearTimeout(aiTimer);dealDragonTurn(myId);"+
+     "hostPosts[myId]=[{s:0,r:2},{s:1,r:12}];state.game.posts[myId]=hostPosts[myId];"+
+     "state.game.currentPosts=hostPosts[myId];hostDeck=[{s:2,r:7}];render();"+
+     "window.__sumBefore=state.players.reduce((a,p)=>a+p.chips,0)+state.game.pot;");
+ run("sendAction({kind:'dragonShoot',amt:999});window.__stillTurn=state.game.turn===myId&&state.game.stage==='dragon';");
+ t("dragon shoot over pot rejected",w.__stillTurn===true);
  run("sendAction({kind:'dragonShoot',amt:20});"+
-     "window.__shot=state.game.decisions[myId].shoot;window.__bet=state.game.bets[myId];"+
-     "window.__third=!!state.game.results[myId].third;");
- t("dragon shoot accepted and third card opened",w.__shot===true&&w.__bet===20&&w.__third===true);
- for(let i=0;i<20;i++){run("window.__over=state.game.over;");if(w.__over)break;await sleep(500);}
- t("dragon shoot round completes",w.__over===true);
+     "window.__stageR=state.game.stage;window.__potR=state.game.pot;"+
+     "window.__sumAfter=state.players.reduce((a,p)=>a+p.chips,0)+state.game.pot;"+
+     "window.__third=!!state.game.lastResult.third;");
+ t("dragon shoot wins from pot, chips conserved",
+   w.__stageR==="dragonResult"&&w.__potR===60&&w.__third===true&&
+   w.__sumAfter===w.__sumBefore);
  t("result third card shown as card face",appHTML().includes("dragon-mid"));
- /* 同點門柱：必須猜大/猜小 */
+ run("sendAction({kind:'dragonNext'});window.__nextTurn=state.game.turn!==myId&&state.game.stage==='dragon';");
+ t("dragon continues to next player (no round end)",w.__nextTurn===true);
+ /* 底池歸零結束 */
+ run("clearTimeout(aiTimer);dealDragonTurn(myId);state.game.pot=20;"+
+     "hostPosts[myId]=[{s:0,r:2},{s:1,r:12}];state.game.posts[myId]=hostPosts[myId];"+
+     "state.game.currentPosts=hostPosts[myId];hostDeck=[{s:2,r:7}];render();");
+ run("sendAction({kind:'dragonShoot',amt:20});sendAction({kind:'dragonNext'});"+
+     "window.__potOver=state.game.over&&state.game.pot===0;");
+ t("dragon ends when pot reaches zero",w.__potOver===true);
+ /* 有人輸光結束（不自動補碼） */
+ run("startGame();state.players[1].chips=0;sendAction({kind:'dragonPass'});"+
+     "window.__brokeOver=state.game.over;window.__brokeChips=state.players[1].chips;");
+ t("dragon ends when a player is broke, no refill",
+   w.__brokeOver===true&&w.__brokeChips===0);
+ /* 同點門柱：必須猜大/猜小，賠付進底池 */
  run("startGame();hostPosts[myId]=[{s:0,r:1},{s:1,r:1}];state.game.posts[myId]=hostPosts[myId];"+
-     "hostHands[myId]=hostPosts[myId];state.game.turn=myId;selectedDragonGuess=null;render();");
+     "state.game.currentPosts=hostPosts[myId];state.game.turn=myId;selectedDragonGuess=null;render();");
  t("same posts show guess big/small",appHTML().includes("猜大")&&appHTML().includes("猜小"));
- run("sendAction({kind:'dragonShoot',amt:10});window.__noGuessTurn=state.game.turn===myId;");
+ run("sendAction({kind:'dragonShoot',amt:10});window.__noGuessTurn=state.game.turn===myId&&state.game.stage==='dragon';");
  t("same posts shoot without guess rejected",w.__noGuessTurn===true);
- run("sendAction({kind:'dragonShoot',amt:10,guess:'big'});"+
-     "window.__guess=state.game.results[myId].guess;");
- t("same posts shoot with guess accepted",w.__guess==="big");
- for(let i=0;i<20;i++){run("window.__over=state.game.over;");if(w.__over)break;await sleep(500);}
+ run("hostDeck=[{s:2,r:9}];sendAction({kind:'dragonShoot',amt:10,guess:'big'});"+
+     "window.__guess=state.game.lastResult.guess;window.__potGuess=state.game.pot;");
+ t("same posts shoot with guess accepted, paid from pot",
+   w.__guess==="big"&&w.__potGuess===70);
+ run("clearTimeout(dragonTimer);sendAction({kind:'lobby'});");
+ /* 房間：離開按鈕、主持人移除、離線不自動加入新局 */
+ t("lobby has leave room button",appHTML().includes("離開"));
+ run("state.players.push({id:'guest1',name:'離線客',emoji:'😀',chips:300,isAI:false,aiLevel:'normal',auto:false,online:false});"+
+     "state.players.push({id:'guest2',name:'在線客',emoji:'😎',chips:300,isAI:false,aiLevel:'normal',auto:false,online:true});"+
+     "settings.game='ttt';renderLobby();");
+ t("host sees remove buttons in lobby",appHTML().includes("移除")&&appHTML().includes("離線"));
+ run("startGame();window.__partIds=state.players.map(p=>p.id);"+
+     "window.__waitIds=(state.waitingPlayers||[]).map(p=>p.id);");
+ t("offline player not auto-joined, online player participates",
+   w.__partIds.includes("guest2")&&!w.__partIds.includes("guest1")&&
+   w.__waitIds.includes("guest1"));
+ run("sendAction({kind:'lobby'});window.__lobbyIds=state.players.map(p=>p.id);");
+ t("waiting player returns to lobby roster",w.__lobbyIds.includes("guest1"));
+ run("window.__removedMsg='';guestConns['guest2']={send:m=>{window.__removedMsg=m.type;},close:()=>{}};"+
+     "removePlayer('guest2');window.__afterRemove=state.players.map(p=>p.id);");
+ t("host removes player in lobby + notified",
+   !w.__afterRemove.includes("guest2")&&w.__removedMsg==="removed");
+ /* 進行中移除：座位改 AI 代打 */
+ run("settings.game='ttt';startGame();"+
+     "state.players[1]={id:'guest3',name:'中途客',emoji:'🦊',chips:300,isAI:false,aiLevel:'normal',auto:false,online:true};"+
+     "window.__removedMsg2='';guestConns['guest3']={send:m=>{window.__removedMsg2=m.type;},close:()=>{}};"+
+     "removePlayer('guest3');window.__seatAI=state.players[1].isAI;");
+ t("host removes player mid-game, seat becomes AI",
+   w.__seatAI===true&&w.__removedMsg2==="removed");
+ /* 心跳逾時標示離線 */
+ run("sendAction({kind:'lobby'});"+
+     "var gp=state.players.filter(p=>p.id==='guest1')[0];gp.online=true;"+
+     "guestConns['guest1']={send:()=>{},close:()=>{}};hostLastSeen['guest1']=Date.now()-20000;"+
+     "checkHeartbeats();window.__hbOffline=gp.online===false;");
+ t("heartbeat timeout marks player offline",w.__hbOffline===true);
+ /* 客人離開房間：通知主持人並回入口 */
+ run("role='guest';window.__leaveSent='';"+
+     "hostConn={open:true,send:m=>{window.__leaveSent=m.type;},close:()=>{}};"+
+     "peer={destroy:()=>{}};leaveRoom();window.__backEntry=!state&&!!document.getElementById('nameInput');");
+ t("guest leave notifies host and returns to entry",
+   w.__leaveSent==="leave"&&w.__backEntry===true);
+ run("document.getElementById('nameInput').value='測試';soloPlay();");
  /* 暗棋：選牌結果停留 3 秒再開始 */
  run("settings.game='darkchess';startGame();window.__darkStage=state.game.stage;");
  t("dark chess pick stage",w.__darkStage==="pick");

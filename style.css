@@ -262,3 +262,11 @@ footer{text-align:center;color:var(--text-muted);font-size:12.5px;margin-top:26p
  color:var(--primary-dark);overflow:hidden;}
 
 .tv-layout.single{grid-template-columns:1fr;}
+/* 射龍門底池制＋房間管理 */
+.dragon-pot{text-align:center;background:var(--surface-muted);border:2px dashed var(--primary);
+ border-radius:var(--radius-lg);padding:12px;margin:10px 0;font-size:20px;font-weight:900;}
+.dragon-pot b{font-size:34px;color:var(--primary-dark);}
+.dragon-pot small{display:block;color:var(--text-muted);font-size:13px;margin-top:4px;}
+.mini-btn{min-height:36px;padding:5px 12px;font-size:13px;border-radius:999px;}
+.manage-box{margin:10px 0;border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 10px;}
+.manage-box summary{cursor:pointer;font-weight:900;padding:6px 2px;}
