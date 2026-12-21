@@ -186,3 +186,57 @@ footer{text-align:center;color:var(--text-muted);font-size:12.5px;margin-top:26p
 .theme-swatch{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:2px solid var(--border);}
 .theme-swatch.sel{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 50%,transparent);}
 @media(prefers-reduced-motion:reduce){button{transition:none;}.toast{transition:none;}}
+
+/* 圖示化牌面與狀態（撲克牌/麻將/棋子/狀態列） */
+.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0;align-items:flex-end;}
+.hand.overlap{gap:0;padding-left:18px;}
+.hand.overlap .pcard{margin-left:-18px;}
+.hand.overlap .pcard:hover,.hand.overlap .pcard.sel{z-index:2;}
+.hand.backs{gap:0;padding-left:14px;}
+.hand.backs .pcard{margin-left:-14px;}
+.pcard{position:relative;width:56px;height:80px;border-radius:10px;background:linear-gradient(160deg,#ffffff,#f3ead8);color:#222;border:2px solid #b8ab8d;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;padding:0;min-height:0;box-shadow:0 4px 10px rgba(0,0,0,.28);flex:none;}
+.pcard.red{color:#c21837;}
+.pcard .pc-corner{position:absolute;top:3px;left:5px;display:flex;flex-direction:column;align-items:center;line-height:1;font-size:15px;}
+.pcard .pc-corner i{font-style:normal;font-size:13px;}
+.pcard .pc-br{top:auto;left:auto;bottom:3px;right:5px;transform:rotate(180deg);}
+.pcard .pc-center{font-size:34px;line-height:1;}
+.pcard.large{width:72px;height:102px;border-radius:12px;}
+.pcard.large .pc-center{font-size:46px;}
+.pcard.large .pc-corner{font-size:19px;}
+.pcard.small{width:42px;height:60px;border-radius:8px;}
+.pcard.small .pc-center{font-size:24px;}
+.pcard.small .pc-corner{font-size:12px;top:2px;left:3px;}
+.pcard.small .pc-br{bottom:2px;right:3px;}
+.pcard.sel{transform:translateY(-12px);border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 55%,transparent);}
+.pcard.back{background:repeating-linear-gradient(45deg,#a3162b,#a3162b 6px,#7d0f20 6px,#7d0f20 12px);color:#fff;border-color:#7d0f20;}
+.pcard .pc-back-mark{font-size:26px;opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.5);}
+.pcard.large .pc-back-mark{font-size:36px;}
+.pcard.joker{color:#7b2d8b;}
+.card-player{border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 10px;margin:8px 0;background:var(--surface-muted);}
+.card-player.turn{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 45%,transparent);}
+.card-player label.lab{margin:2px 0 4px;}
+.dragon-row{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0;}
+.dragon-mid{display:inline-flex;align-items:center;justify-content:center;min-width:76px;}
+.dragon-arrow{font-size:40px;}
+.status-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0;}
+.status-chip{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:900;background:color-mix(in srgb,var(--primary) 12%,var(--card-bg));border:1px solid var(--border);}
+.xq-piece{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:900;vertical-align:-8px;border:2px solid;background:#fff3d6;}
+.xq-piece.r{color:#c21837;border-color:#c21837;}
+.xq-piece.b{color:#222;border-color:#222;background:#f3ead8;}
+.mtile .mj-num{font-size:19px;line-height:1;}
+.mtile .mj-big{font-size:24px;line-height:1;}
+.mtile .mj-flower{font-size:18px;line-height:1;}
+.mtile .mj-dots{display:grid;grid-template-columns:repeat(3,7px);gap:2px;justify-content:center;}
+.mtile .mj-dots i{width:7px;height:7px;border-radius:50%;background:#2456a6;box-shadow:inset 0 0 0 2px #7fb2e5;}
+.mtile .mj-bamboo{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:26px;}
+.mtile .mj-bamboo i{width:5px;height:13px;border-radius:3px;background:linear-gradient(180deg,#2fbf71,#1f7a4d);}
+.mtile.small .mj-num{font-size:14px;}.mtile.small .mj-big{font-size:17px;}
+.mtile.small .mj-dots{grid-template-columns:repeat(3,5px);}.mtile.small .mj-dots i{width:5px;height:5px;}
+.mtile.small .mj-bamboo i{width:4px;height:9px;}
+.mj-backs{display:flex;flex-wrap:wrap;gap:0;padding-left:8px;margin-top:6px;}
+.mj-backs .mtile{margin-left:-8px;}
+.mj-flowers{display:inline-flex;gap:3px;vertical-align:middle;}
+.mj-result-hand{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle;}
+.delta-up{color:#1f7a4d;}.delta-down{color:var(--danger);}
+.tv-layout .pcard.large{width:88px;height:124px;}
+.tv-layout .pcard.large .pc-center{font-size:56px;}
