@@ -159,6 +159,70 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  t("esc closes theme menu",menu.hidden===true);
  fab.click();w.document.body.click();
  t("outside click closes theme menu",menu.hidden===true);
+
+ /* ===== UI 改版：設定彈出/離開按鈕位置/版面/排序/防放大/固定高度 ===== */
+ const css=fs.readFileSync(path.join(dir,"style.css"),"utf8");
+ const indexHtml=fs.readFileSync(path.join(dir,"index.html"),"utf8");
+ run("clearTimeout(aiTimer);clearDarkRevealTimer();"+
+     "if(state&&state.phase==='game')sendAction({kind:'lobby'});"+
+     "settingsOpenFor=null;renderLobby();");
+ const settingsHTML=()=>{const i=appHTML().indexOf('id="gameSettings"');
+   return i<0?"":appHTML().slice(i,appHTML().indexOf("開始遊戲",i));};
+ t("lobby settings hidden before selecting game",
+   !appHTML().includes("gameSettings")&&!appHTML().includes("AI 強度"));
+ run("setSetting('game','dragon');");
+ t("selecting dragon pops only its settings",
+   settingsHTML().includes("射龍門底注")&&settingsHTML().includes("AI 強度")&&
+   !settingsHTML().includes("圍棋路數")&&!settingsHTML().includes("跳棋人數")&&
+   !settingsHTML().includes("補花"));
+ run("setSetting('game','go');");
+ t("selecting go pops go settings only",
+   settingsHTML().includes("圍棋路數")&&!settingsHTML().includes("射龍門底注"));
+ run("settingsOpenFor=null;renderLobby();");
+ t("settings panel collapses",!appHTML().includes("gameSettings"));
+ t("lobby has leave room button",appHTML().includes("離開房間")||appHTML().includes("🚪 離開"));
+ /* 逐款開局冒煙：遊戲畫面無離開房間、有結束回遊戲大廳、一屏 class */
+ const gameIds=["ttt","gomoku","xiangqi","big2","blackjack","dragon","niu","thirteen",
+   "darkchess","checkers","mjtw","mjhk","mjus","go"];
+ for(const gid of gameIds){
+   run("clearTimeout(aiTimer);clearDragonTimer();clearDarkRevealTimer();"+
+     "settings.game='"+gid+"';startGame();");
+   t("game "+gid+" renders, no leave-room, has end-to-lobby",
+     appHTML().includes("game-panel")&&!appHTML().includes("離開房間")&&
+     appHTML().includes("結束回遊戲大廳")&&
+     w.document.body.classList.contains("in-game"));
+   if(gid==="big2")t("big2 layout table/opponents/hand/actions",
+     appHTML().includes("table-zone")&&appHTML().includes("opp-row")&&
+     appHTML().includes("my-hand")&&appHTML().includes("出牌")&&
+     appHTML().includes("PASS")&&!appHTML().includes("hand backs"));
+   if(gid==="thirteen"){
+     t("thirteen rows panel + sorted hand",
+       appHTML().includes("thirteen-rows")&&appHTML().includes("頭道")&&
+       appHTML().includes("中道")&&appHTML().includes("尾道")&&
+       appHTML().includes("手牌已排序"));
+     run("window.__sorted=thirteenSortedIdx().map(i=>pokerRankVal(myHand[i].r));");
+     t("thirteen hand sorted ascending",
+       w.__sorted.every((v,i,a)=>i===0||a[i-1]<=v));
+   }
+   if(gid==="mjtw")t("mahjong opponents top + center + my hand",
+     appHTML().includes("mj-opponents")&&appHTML().includes("mj-center")&&
+     appHTML().includes("mj-hand"));
+   run("clearTimeout(aiTimer);clearDragonTimer();clearDarkRevealTimer();sendAction({kind:'lobby'});");
+ }
+ t("back in lobby leave button returns",appHTML().includes("離開")&&
+   !w.document.body.classList.contains("in-game"));
+ t("touch-action manipulation on boards (no double-tap zoom)",
+   /\.board-xq[^{]*\{[^}]*touch-action:manipulation/.test(css)&&
+   css.includes("user-select:none"));
+ t("viewport disables user scaling",indexHtml.includes("user-scalable=no")&&
+   indexHtml.includes("maximum-scale=1"));
+ t("iphone one-screen game panel dvh layout",
+   css.includes("height:calc(100dvh - 12px)")&&css.includes("body.in-game header")&&
+   css.includes("56dvh"));
+ t("status/msg/timer fixed heights (no layout shift)",
+   /\.game-panel \.msg\{height:44px/.test(css)&&
+   /\.game-panel \.status-bar\{height:30px/.test(css)&&
+   css.includes(".fixed-msg{height:26px"));
  console.log("\n"+pass+" passed, "+fail+" failed");
  process.exit(fail?1:0);
 })();

@@ -270,3 +270,100 @@ footer{text-align:center;color:var(--text-muted);font-size:12.5px;margin-top:26p
 .mini-btn{min-height:36px;padding:5px 12px;font-size:13px;border-radius:999px;}
 .manage-box{margin:10px 0;border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 10px;}
 .manage-box summary{cursor:pointer;font-weight:900;padding:6px 2px;}
+
+/* ===== iPhone 一屏佈局（390x844）：遊戲畫面不上下滑動 ===== */
+button{touch-action:manipulation;}
+.board-ttt,.board-go,.board-xq,.board-dark,.board-checkers,.board-weiqi,
+.hand,.mj-hand,.thirteen-rows{touch-action:manipulation;-webkit-user-select:none;user-select:none;
+ -webkit-touch-callout:none;}
+.board-xq button,.board-dark button,.board-go button,.board-weiqi button,
+.board-ttt button,.pcard,.mtile{touch-action:manipulation;}
+.game-settings{border:1.5px solid var(--primary);border-radius:var(--radius-lg);
+ padding:10px 14px;margin:12px 0;background:color-mix(in srgb,var(--primary) 5%,var(--card-bg));}
+.game-settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.game-settings label.lab{margin:10px 0 6px;}
+/* 大老二/牌局緊湊版面 */
+.table-zone{text-align:center;background:var(--surface-muted);border:1px dashed var(--primary);
+ border-radius:var(--radius-md);padding:6px 8px;margin:6px 0;}
+.table-label{margin:2px 0;font-weight:900;font-size:14px;}
+.table-cards{margin:4px 0;min-height:64px;align-items:center;}
+.table-empty{font-size:40px;opacity:.35;}
+.opp-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0;}
+.opp-cell{display:flex;flex-direction:column;gap:1px;align-items:center;text-align:center;
+ background:var(--surface-muted);border:1px solid var(--border);border-radius:var(--radius-md);
+ padding:6px 4px;font-size:13px;font-weight:700;min-width:0;}
+.opp-cell b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.opp-cell.turn{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 45%,transparent);}
+.opp-cell .chips{margin:0;}
+.my-zone{margin:6px 0;}
+.my-hand{margin:6px 0;}
+.game-actions{min-height:52px;align-items:stretch;}
+.fixed-msg{height:26px;line-height:26px;min-height:26px;margin:6px 0;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap;}
+.fixed-hint{height:22px;line-height:22px;min-height:22px;margin:6px 0;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap;text-align:center;}
+/* 13 支擺牌：上方三道＋下方排序手牌 */
+.thirteen-rows{display:grid;gap:6px;margin:6px 0;}
+.thirteen-row-panel{display:flex;align-items:center;gap:8px;background:var(--surface-muted);
+ border:1px solid var(--border);border-radius:var(--radius-md);padding:5px 10px;min-height:72px;}
+.thirteen-row-panel .row-tag{min-width:44px;}
+.thirteen-row-panel .row-type{font-weight:900;color:var(--primary-dark);min-width:64px;font-size:14px;}
+.thirteen-slots{margin:0;flex:1;justify-content:flex-start;}
+.pcard.slot-empty{background:transparent;border:2px dashed var(--border);box-shadow:none;}
+/* 麻將緊湊：對手上排/中央/我的手牌下 */
+.mj-opponents{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0;}
+.mj-opponents .mj-seat{padding:6px;min-width:0;}
+.mj-opponents .mj-seat-head{font-size:12px;gap:4px;}
+.mj-opponents .mj-river{min-height:38px;max-height:76px;overflow:hidden;}
+.mj-opponents .mtile.small{width:22px;height:31px;}
+@media(max-width:640px){
+ body.in-game{overscroll-behavior:none;}
+ body.in-game header,body.in-game footer{display:none;}
+ body.in-game .wrap{padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));}
+ .game-panel{margin:0 auto;padding:8px 10px;height:calc(100dvh - 12px);
+  display:flex;flex-direction:column;overflow:hidden;}
+ .game-panel.over{overflow-y:auto;}
+ .game-panel h2{font-size:19px;margin:2px 0;text-align:center;}
+ .game-panel .msg{height:44px;line-height:22px;min-height:44px;margin:4px 0;font-size:15px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+ .game-panel .status-bar{height:30px;min-height:30px;margin:2px 0;flex-wrap:nowrap;overflow:hidden;}
+ .game-panel .status-chip{white-space:nowrap;font-size:12px;padding:3px 9px;}
+ .game-panel .timer{height:22px;line-height:22px;min-height:22px;}
+ .game-panel .player-row{padding:6px 10px;margin:4px 0;font-size:14px;}
+ .game-panel button{min-height:44px;padding:8px 12px;font-size:15px;}
+ .game-panel .row-btns{margin:6px 0;}
+ .game-panel .game-actions{min-height:48px;}
+ .game-panel .hint{font-size:12px;}
+ .game-panel .card-player{padding:6px 8px;margin:5px 0;}
+ .game-panel .hand{margin:5px 0;}
+ .game-panel .pcard{width:48px;height:68px;}
+ .game-panel .pcard.large{width:60px;height:86px;}
+ .game-panel .pcard.large .pc-center{font-size:38px;}
+ .game-panel .pcard.small{width:36px;height:52px;}
+ .game-panel .hand.overlap{padding-left:22px;}
+ .game-panel .hand.overlap .pcard{margin-left:-22px;}
+ .game-panel .thirteen-hand{padding-left:26px;}
+ .game-panel .thirteen-hand .pcard{margin-left:-26px;}
+ .table-cards{min-height:56px;}
+ .thirteen-row-panel{min-height:62px;padding:4px 8px;}
+ .thirteen-row-panel .pcard.small{width:34px;height:48px;}
+ /* 棋盤依 viewport 縮放，一屏顯示 */
+ .board-ttt{width:min(88vw,44dvh);margin:8px auto;}
+ .board-go{width:min(94vw,56dvh);margin:6px auto;padding:6px;}
+ .board-xq{width:min(94vw,54dvh);margin:6px auto;padding:7px;}
+ .board-dark{width:min(96vw,72dvh);margin:6px auto;padding:7px;gap:3px;}
+ .board-checkers{width:min(94vw,56dvh);margin:6px auto;padding:5px;}
+ .board-go-wrap{overflow:hidden;}
+ .board-weiqi{margin:6px auto;padding:6px;}
+ .board-weiqi.size-9{width:min(94vw,56dvh);}
+ .board-weiqi.size-13{width:min(94vw,56dvh);}
+ .board-weiqi.size-19{width:min(96vw,58dvh);}
+ .dragon-pot{padding:7px;margin:6px 0;font-size:16px;}
+ .dragon-pot b{font-size:26px;}
+ .mj-center{padding:6px;font-size:14px;}
+ .mj-hand{margin:6px 0;min-height:52px;gap:3px;}
+ .mj-hand .mtile{width:31px;height:44px;font-size:13px;}
+ .mj-river{min-height:34px;}
+ .manage-box{margin:4px 0;padding:4px 8px;}
+ .manage-box summary{padding:3px 2px;font-size:14px;}
+}

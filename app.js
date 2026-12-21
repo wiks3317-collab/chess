@@ -68,6 +68,7 @@ var myId="p"+Math.random().toString(36).slice(2,10),myName="",role=null,peer=nul
 var state=null,myHand=null,selectedCards=[],selectedXQ=null,selectedDark=null,selectedCheckers=null;
 var thirteenAssign=null,thirteenAssignKey="",selectedDragonGuess=null;
 var darkRevealTimer=null,darkRevealTick=null;
+var settingsOpenFor=null,guestWaitingLobby=false;
 var settings={game:"big2",aiLevel:"normal",timer:20,dealerRounds:3,dragonAnte:20,goSize:9,checkersCount:2,mjFlowers:1,mjBase:1};
 var hostHands={},hostDeck=[],hostPosts={},hostRows={},hostMJ=null,selectedMJ=[],mjSel=-1,aiTimer=null,turnDeadline=0,tickTimer=null,tvCode="",tvRetries=0;
 var hostLastSeen={},heartbeatTimer=null,guestPingTimer=null,dragonTimer=null;
@@ -828,14 +829,44 @@ function joinRoom(){readName();var code=($("roomInput").value||"").trim();
 function shareLink(){var url=location.origin+location.pathname+"?room="+state.roomCode+"&openExternalBrowser=1";
  if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){toast("邀請連結已複製 📋");});
  else prompt("複製邀請連結",url);}
-function render(){if(role==="tv"){if(state)renderTV();return;}
- if(!state){renderEntry();return;}
- if(state.phase==="lobby")renderLobby();else renderGame();}
+function render(){if(role==="tv"){document.body.classList.remove("in-game");if(state)renderTV();return;}
+ if(!state){document.body.classList.remove("in-game");renderEntry();return;}
+ if(state.phase==="lobby"){guestWaitingLobby=false;document.body.classList.remove("in-game");renderLobby();}
+ else if(guestWaitingLobby&&role==="guest"){document.body.classList.remove("in-game");renderGuestWaiting();}
+ else{document.body.classList.add("in-game");renderGame();}}
+function renderGuestWaiting(){var def=state.game?gameDef(state.game.type):null;
+ $("app").innerHTML='<div class="panel wide"><h2>🎴 遊戲大廳（等待中）</h2>'+
+ '<p class="msg">'+esc(state.message)+'</p>'+playersHTML()+
+ '<p class="hint">本局'+(def?("「"+def.name+"」"):"")+'進行中，你的座位由 AI 代打；本局結束回大廳後自動重新加入。</p>'+
+ '<div class="row-btns"><button onclick="guestWaitingLobby=false;render()">👀 回到遊戲畫面</button>'+
+ '<button class="btn-red" onclick="leaveRoom()">🚪 離開房間</button></div></div>';}
+function guestReturnLobby(){if(role!=="guest")return;
+ if(me()&&hostConn)hostConn.send({type:"auto",id:myId,auto:true});
+ guestWaitingLobby=true;render();}
 function segHTML(label,key,opts){return '<label class="lab">'+label+'</label><div class="seg">'+
  opts.map(function(o){return '<button class="'+(String(settings[key])===String(o[0])?"sel":"")+
   '" onclick="setSetting(\''+key+'\',\''+o[0]+'\')">'+o[1]+'</button>';}).join("")+"</div>";}
 function setSetting(k,v){if(["timer","dealerRounds","dragonAnte","goSize","checkersCount","mjFlowers","mjBase"].indexOf(k)>=0)v=+v;settings[k]=v;
+ if(k==="game")settingsOpenFor=v;
  if(role==="host"){state.settings=settings;broadcast();}else render();}
+function gameSettingsHTML(){if(settingsOpenFor!==settings.game)return "";
+ var id=settings.game,def=gameDef(id),h='<div class="game-settings" id="gameSettings">'+
+  '<div class="game-settings-head"><b>⚙️ '+def.emoji+" "+def.name+' 設定</b>'+
+  '<button class="mini-btn" onclick="settingsOpenFor=null;render()">收合 ▲</button></div>';
+ h+=segHTML("AI 強度（補位）","aiLevel",[["easy","簡單"],["normal","普通"],["hard","困難"]]);
+ h+=segHTML("每步計時（逾時 AI 代走）","timer",[[15,"15 秒"],[20,"20 秒"],[30,"30 秒"]]);
+ if(id==="blackjack"||id==="niu")
+  h+=segHTML("輪莊：幾輪換莊","dealerRounds",[[1,"每輪"],[3,"3 輪"],[5,"5 輪"]]);
+ if(id==="dragon")
+  h+=segHTML("射龍門底注（每人投入底池）","dragonAnte",[[10,"10"],[20,"20"],[50,"50"]]);
+ if(id==="go")
+  h+=segHTML("圍棋路數","goSize",[[9,"9 路"],[13,"13 路"],[19,"19 路"]]);
+ if(id==="checkers")
+  h+=segHTML("跳棋人數（不足 AI 補位）","checkersCount",[[2,"2 人"],[3,"3 人"],[4,"4 人"],[5,"5 人"],[6,"6 人"]]);
+ if(id==="mjtw"||id==="mjus"){
+  h+=segHTML("補花","mjFlowers",[[1,"補花"],[0,"不補花"]]);
+  h+=segHTML("底台（1台=10籌碼）","mjBase",[[0,"底 0 台"],[1,"底 1 台"],[3,"底 3 台"]]);}
+ return h+"</div>";}
 function renderLobby(){var isHost=role==="host";
  $("app").innerHTML='<div class="panel wide"><h2>🎴 房間 '+esc(state.roomCode)+'</h2>'+
  '<p class="msg">'+esc(state.message)+'</p>'+playersHTML(true)+
@@ -847,14 +878,7 @@ function renderLobby(){var isHost=role==="host";
  '<label class="lab">選擇遊戲</label><div class="mode-grid">'+
  CHESS_GAMES.map(function(g){return '<button class="'+(settings.game===g.id?"sel":"")+
   '" onclick="setSetting(\'game\',\''+g.id+'\')">'+g.emoji+" "+g.name+"（"+(g.playersLabel||g.players)+"人）<small>"+g.desc+"</small></button>";}).join("")+"</div>"+
- segHTML("AI 強度（補位）","aiLevel",[["easy","簡單"],["normal","普通"],["hard","困難"]])+
- segHTML("每步計時（逾時 AI 代走）","timer",[[15,"15 秒"],[20,"20 秒"],[30,"30 秒"]])+
- segHTML("輪莊：幾輪換莊（21點/妞妞）","dealerRounds",[[1,"每輪"],[3,"3 輪"],[5,"5 輪"]])+
- segHTML("射龍門底注（每人投入底池）","dragonAnte",[[10,"10"],[20,"20"],[50,"50"]])+
- segHTML("圍棋路數","goSize",[[9,"9 路"],[13,"13 路"],[19,"19 路"]])+
- segHTML("跳棋人數（不足 AI 補位）","checkersCount",[[2,"2 人"],[3,"3 人"],[4,"4 人"],[5,"5 人"],[6,"6 人"]])+
- segHTML("台麻/美麻補花","mjFlowers",[[1,"補花"],[0,"不補花"]])+
- segHTML("台麻/美麻底台（1台=10籌碼）","mjBase",[[0,"底 0 台"],[1,"底 1 台"],[3,"底 3 台"]])+
+ gameSettingsHTML()+
  (isHost?'<button class="btn-gold big-btn" onclick="sendAction({kind:\'start\'})">▶️ 開始遊戲（人數不足 AI 補位）</button>'
   :'<p class="hint">等主持人開始遊戲…</p>')+"</div>";}
 function myTurn(){return state.game&&state.game.turn===myId&&!state.game.over;}
@@ -890,24 +914,25 @@ function renderGame(){var g=state.game,def=gameDef(g.type),isHost=role==="host";
    '<p class="msg">'+esc(state.message)+'</p><div class="status-bar">'+statusHTML(g)+
    '</div><p class="hint">⏳ 你目前不在本局參賽名單（離線或中途加入），將於下一局加入；本局座位由 AI 補位。</p>'+
    playersHTML()+
-   '<div class="row-btns"><button class="btn-red" onclick="leaveRoom()">🚪 離開房間</button></div></div>';
+   '<div class="row-btns"><button onclick="guestReturnLobby()">⏹️ 結束回遊戲大廳</button></div></div>';
   return;}
- var html='<div class="panel wide"><h2>'+title+'</h2>'+
+ var html='<div class="panel wide game-panel'+(g.over?" over":"")+'"><h2>'+title+'</h2>'+
  '<p class="msg">'+esc(state.message)+'</p><div class="status-bar">'+statusHTML(g)+
  '</div><div class="timer" id="timer"></div>'+
   (["big2","thirteen","blackjack","dragon","niu"].indexOf(g.type)>=0||isMahjong(g.type)?"":playersHTML());
  html+=gameBoardHTML(g);
- if(g.over){html+='<div class="row-btns">'+
+ if(g.over){html+='<div class="row-btns game-actions">'+
   (isHost?'<button class="btn-gold" onclick="sendAction({kind:\'start\'})">🔁 再來一局</button>':"")+
-  (isHost?'<button onclick="sendAction({kind:\'lobby\'})">🏠 回大廳換遊戲</button>':"")+
-  '<button class="btn-red" onclick="leaveRoom()">🚪 離開房間</button></div>';}
+  (isHost?'<button onclick="sendAction({kind:\'lobby\'})">⏹️ 結束回遊戲大廳</button>'
+   :'<button onclick="guestReturnLobby()">⏹️ 結束回遊戲大廳</button>')+"</div>";}
  else{var p=me();
-  html+='<div class="row-btns"><button onclick="setAuto('+(!(p&&p.auto))+')">'+
+  html+='<div class="row-btns game-actions"><button onclick="setAuto('+(!(p&&p.auto))+')">'+
    (p&&p.auto?"🙋 回來接手":"🤖 AI 代打（普通）")+"</button>";
   if(["ttt","gomoku","xiangqi","darkchess","go","checkers"].indexOf(g.type)>=0)
    html+='<button class="btn-red" onclick="if(confirm(\'確定投降？\'))sendAction({kind:\'surrender\'})">🏳️ 投降</button>';
-  if(isHost)html+='<button onclick="if(confirm(\'結束遊戲回大廳？\'))sendAction({kind:\'lobby\'})">⏹️ 結束回大廳</button>';
-  html+='<button class="btn-red" onclick="leaveRoom()">🚪 離開房間</button></div>';}
+  if(isHost)html+='<button onclick="if(confirm(\'結束遊戲回大廳？\'))sendAction({kind:\'lobby\'})">⏹️ 結束回遊戲大廳</button>';
+  else html+='<button onclick="guestReturnLobby()">⏹️ 結束回遊戲大廳</button>';
+  html+="</div>";}
  html+=hostManageHTML();
  html+="</div>";$("app").innerHTML=html;startDarkRevealTick(g);}
 function gameBoardHTML(g){
@@ -936,28 +961,36 @@ function xiangqiHTML(g){var myColor=g.colors[myId];
    var isHint=hints.some(function(m){return m.tx===x&&m.ty===y;});
    h+='<button class="'+(p?p.c:"")+(selectedXQ&&selectedXQ[0]===x&&selectedXQ[1]===y?" sel":"")+(isHint?" hint-move":"")+
     '" onclick="xqClick('+x+","+y+')">'+(p?XQ_NAME[p.c][p.t]:"")+"</button>";}}
- return h+"</div>"+'<p class="msg">'+(g.check?"⚠️ 將軍！":"&nbsp;")+"</p>";}
+ return h+"</div>"+'<p class="msg fixed-msg">'+(g.check?"⚠️ 將軍！":"&nbsp;")+"</p>";}
 function xqClick(x,y){var g=state.game;if(!myTurn())return;var p=g.board[y][x];
  if(selectedXQ){var legal=xqLegalMoves(g.board,g.colors[myId]);
   var m=legal.filter(function(m){return m.fx===selectedXQ[0]&&m.fy===selectedXQ[1]&&m.tx===x&&m.ty===y;})[0];
   if(m){selectedXQ=null;SFX.card();sendAction({kind:"move",fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty});return;}}
  if(p&&p.c===g.colors[myId]){selectedXQ=[x,y];SFX.click();render();}}
-function big2HTML(g){var h="";
- state.players.forEach(function(p){
-  var extra=" · 剩 "+(g.counts[p.id]!=null?g.counts[p.id]:"-")+" 張"+
-   (g.announced&&g.announced[p.id]?" 📣 剩一張":"");
-  if(p.id===myId){
-   h+=cardPlayerHTML(p,extra,myHand?'<div class="hand overlap">'+
-    myHand.map(function(c,i){return cardHTML(c,selectedCards.indexOf(i)>=0,false,'onclick="toggleCard('+i+')"');}).join("")+"</div>":
-    '<div class="hand backs">'+cardBacksHTML(Math.min(g.counts[p.id]||0,13),"small")+"</div>");
-  }else{
-   h+=cardPlayerHTML(p,extra,'<div class="hand backs">'+
-    cardBacksHTML(Math.min(g.counts[p.id]||0,13),"small")+"</div>");}});
- if(g.last)h+='<p class="msg">桌面：'+esc(playerById(g.lastBy).name)+" 的 "+g.last.type+"</p>"+
-  '<div class="hand">'+g.last.cards.map(function(c){return cardHTML(c,false,"large");}).join("")+"</div>";
- else h+='<p class="msg">桌面無牌，領出者自由出牌</p>';
- if(myTurn())h+='<div class="row-btns"><button class="btn-gold" onclick="playBig2()">出牌</button>'+
-  '<button '+(g.last?"":'disabled')+' onclick="sendAction({kind:\'pass\'})">PASS</button></div>';
+function big2HTML(g){
+ /* 版面：最上面桌面牌 → 中間一排對手（剩餘張數+籌碼，不顯示牌圖案）→ 我的手牌 → 出牌/PASS */
+ var h='<div class="table-zone">';
+ if(g.last)h+='<p class="table-label">桌面：'+esc(playerById(g.lastBy).name)+" 的 "+g.last.type+'</p>'+
+  '<div class="hand table-cards">'+g.last.cards.map(function(c){return cardHTML(c,false,"large");}).join("")+"</div>";
+ else h+='<p class="table-label">桌面無牌，領出者自由出牌</p><div class="hand table-cards"><span class="table-empty">🃏</span></div>';
+ h+="</div>";
+ var opps=state.players.filter(function(p){return p.id!==myId;});
+ h+='<div class="opp-row">'+opps.map(function(p){
+  return '<div class="opp-cell'+(g.turn===p.id&&!g.over?" turn":"")+'"><b>'+p.emoji+" "+esc(p.name)+"</b>"+
+   (p.auto&&!p.isAI?'<span class="badge">🤖代打</span>':p.isAI?'<span class="badge">AI</span>':"")+
+   '<span>剩 '+(g.counts[p.id]!=null?g.counts[p.id]:"-")+" 張"+
+   (g.announced&&g.announced[p.id]?" 📣剩一張":"")+'</span><span class="chips">🪙 '+p.chips+"</span></div>";
+ }).join("")+"</div>";
+ var meP=me();
+ if(meP)h+='<div class="my-zone"><div class="player-head"><span class="player-main">'+meP.emoji+" "+
+  esc(meP.name)+"（你）· 剩 "+(g.counts[myId]!=null?g.counts[myId]:"-")+" 張"+
+  (g.announced&&g.announced[myId]?" 📣剩一張":"")+'</span><span class="chips">🪙 '+meP.chips+"</span></div>"+
+  (myHand?'<div class="hand overlap my-hand">'+
+   myHand.map(function(c,i){return cardHTML(c,selectedCards.indexOf(i)>=0,false,'onclick="toggleCard('+i+')"');}).join("")+"</div>":
+   '<div class="hand backs">'+cardBacksHTML(Math.min(g.counts[myId]||0,13),"small")+"</div>")+"</div>";
+ h+='<div class="row-btns game-actions">'+
+  '<button class="btn-gold" '+(myTurn()?"":"disabled")+' onclick="playBig2()">出牌</button>'+
+  '<button '+(myTurn()&&g.last?"":"disabled")+' onclick="sendAction({kind:\'pass\'})">PASS</button></div>';
  return h;}
 function toggleCard(i){var k=selectedCards.indexOf(i);
  if(k>=0)selectedCards.splice(k,1);else selectedCards.push(i);SFX.click();render();}
@@ -1018,10 +1051,13 @@ function bettingHTML(g){var h="";
   else if(!g.over&&cur)h+='<p class="hint">等待 '+esc(cur.name)+' 決定射或不射…</p>';
   return h;}
  if(g.stage==="bet"){
-  state.players.forEach(function(p){
-   var extra=p.id===g.dealer?" · 不用下注":g.bets[p.id]?" · 已下注 🪙 "+g.bets[p.id]:" · ⏳ 尚未下注";
-   h+=cardPlayerHTML(p,extra,p.id===g.dealer?"":'<div class="hand backs">'+
-    cardBacksHTML(g.type==="niu"?5:2,"small")+"</div>");});
+  h+='<div class="opp-row">'+state.players.filter(function(p){return p.id!==myId;}).map(function(p){
+   return '<div class="opp-cell"><b>'+p.emoji+" "+esc(p.name)+"</b><span>"+
+    (p.id===g.dealer?"👑 莊家不用下注":g.bets[p.id]?"已下注 🪙 "+g.bets[p.id]:"⏳ 尚未下注")+
+    '</span><span class="chips">🪙 '+p.chips+"</span></div>";}).join("")+"</div>";
+  var meB=me();
+  if(meB)h+=cardPlayerHTML(meB,myId===g.dealer?" · 👑 你是莊家":
+   g.bets[myId]?" · 已下注 🪙 "+g.bets[myId]:" · ⏳ 請下注","");
   if(role!=="tv"&&myId!==g.dealer&&!g.bets[myId]){
    var chips2=me()?me().chips:0;
    h+='<label class="lab">下注籌碼（你有 🪙 '+chips2+'）</label><div class="row-btns">'+
@@ -1033,26 +1069,35 @@ function bettingHTML(g){var h="";
   else h+='<p class="hint">等待閒家下注…</p>';
   return h;}
  if(g.type==="blackjack"){
-  state.players.forEach(function(p){var cards=g.over&&g.publicCards?g.publicCards[p.id]:
+  var bjOrder=state.players.filter(function(p){return p.id!==myId;})
+   .concat(state.players.filter(function(p){return p.id===myId;}));
+  bjOrder.forEach(function(p){var cards=g.over&&g.publicCards?g.publicCards[p.id]:
     (p.id===myId?myHand:null);
    var extra=(g.bets[p.id]?" · 注 🪙 "+g.bets[p.id]:"")+(cards?"（"+bjValue(cards)+" 點）":"");
+   var sz=p.id===myId?"large":"small";
    h+=cardPlayerHTML(p,extra,'<div class="hand'+(cards?" overlap":" backs")+'">'+
-    (cards?cards.map(function(c){return cardHTML(c,false,"large");}).join(""):
-     cardBacksHTML(2,"large"))+"</div>");});
+    (cards?cards.map(function(c){return cardHTML(c,false,sz);}).join(""):
+     cardBacksHTML(2,sz))+"</div>");});
   if(myTurn())h+='<div class="row-btns"><button class="btn-gold" onclick="SFX.card();sendAction({kind:\'hit\'})">補牌</button>'+
    '<button onclick="sendAction({kind:\'stand\'})">停牌</button></div>';
   return h;}
- if(g.type==="niu"){state.players.forEach(function(p){
+ if(g.type==="niu"){var niuOrder=state.players.filter(function(p){return p.id!==myId;})
+   .concat(state.players.filter(function(p){return p.id===myId;}));
+  niuOrder.forEach(function(p){
    var cards=g.publicCards&&g.publicCards[p.id]?g.publicCards[p.id]:(p.id===myId?myHand:null);
    var extra=(g.bets[p.id]?" · 注 🪙 "+g.bets[p.id]:"")+
     (g.results&&g.results[p.id]?" · "+esc(g.results[p.id].label):"");
+   var sz=p.id===myId?"large":"small";
    h+=cardPlayerHTML(p,extra,'<div class="hand'+(cards?" overlap":" backs")+'">'+
-    (cards?cards.map(function(c){return cardHTML(c,false,"large");}).join(""):
-     cardBacksHTML(5,"large"))+"</div>");});
+    (cards?cards.map(function(c){return cardHTML(c,false,sz);}).join(""):
+     cardBacksHTML(5,sz))+"</div>");});
   return h;}
  return h;}
 
 /* ---------- 13 支 UI ---------- */
+function thirteenSortedIdx(){return myHand.map(function(c,i){return i;}).sort(function(a,b){
+ var d=pokerRankVal(myHand[a].r)-pokerRankVal(myHand[b].r);
+ return d||myHand[a].s-myHand[b].s;});}
 function thirteenHTML(g){
  if(g.stage==="done"&&g.rows){
   return state.players.map(function(p){
@@ -1065,35 +1110,49 @@ function thirteenHTML(g){
      ["頭道","中道","尾道"][r]+" "+evalRow(row).label+'</span>'+
      row.map(function(c){return cardHTML(c,false,true);}).join("")+"</div>";}).join(""));
   }).join("");}
- var h='<p class="hint">點牌依序切換：未分配 → 頭道 → 中道 → 尾道。尾道 ≥ 中道 ≥ 頭道，倒水全賠。每道 1 單位＝10 籌碼；打槍 +3、全壘打 +12、一條龍 36、同花一條龍 72。</p>';
- state.players.forEach(function(p){if(p.id===myId&&role!=="tv")return;
-  h+=cardPlayerHTML(p,g.submitted[p.id]?" · ✅ 已擺牌":" · ⏳ 擺牌中",
-   '<div class="hand backs">'+cardBacksHTML(13,"small")+"</div>");});
- if(role==="tv")return h+'<p class="msg">🎴 玩家擺牌中，手牌保密 🤫（已擺 '+
+ var h="";
+ var opps=state.players.filter(function(p){return !(p.id===myId&&role!=="tv");});
+ h+='<div class="opp-row">'+opps.map(function(p){
+  return '<div class="opp-cell"><b>'+p.emoji+" "+esc(p.name)+"</b>"+
+   '<span>'+(g.submitted[p.id]?"✅ 已擺牌":"⏳ 擺牌中")+'</span><span class="chips">🪙 '+p.chips+"</span></div>";
+ }).join("")+"</div>";
+ if(role==="tv")return h+'<p class="msg fixed-msg">🎴 玩家擺牌中，手牌保密 🤫（已擺 '+
   Object.keys(g.submitted).length+'/4）</p>';
  var meP=me();
  if(g.submitted[myId])return h+cardPlayerHTML(meP," · ✅ 已擺牌",
   '<div class="hand backs">'+cardBacksHTML(13,"small")+"</div>")+
-  '<p class="msg">等待其他人…</p>';
- if(!myHand)return h+cardPlayerHTML(meP," · ⏳ 等待發牌","")+'<p class="msg">等待發牌…</p>';
+  '<p class="msg fixed-msg">等待其他人…</p>';
+ if(!myHand)return h+cardPlayerHTML(meP," · ⏳ 等待發牌","")+'<p class="msg fixed-msg">等待發牌…</p>';
  var key=state.round+"-"+myHand.map(function(c){return c.s+"-"+c.r;}).join(",");
  if(thirteenAssignKey!==key||!thirteenAssign||thirteenAssign.length!==13){
   thirteenAssignKey=key;thirteenAssign=Array(13).fill(-1);}
  var counts=[0,0,0];thirteenAssign.forEach(function(a){if(a>=0)counts[a]++;});
- var ownBody='<div class="hand overlap">'+myHand.map(function(c,i){
-  var tag=["頭","中","尾"][thirteenAssign[i]]||"";
-  return '<span class="thirteen-card">'+cardHTML(c,thirteenAssign[i]>=0,false,'onclick="cycleThirteen('+i+')"')+
-   (tag?'<span class="assign-tag">'+tag+"</span>":"")+"</span>";}).join("")+"</div>";
- ownBody+='<p class="msg">頭道 '+counts[0]+'/3 · 中道 '+counts[1]+'/5 · 尾道 '+counts[2]+'/5</p>';
  var rows=thirteenCurrentRows();
- if(rows)ownBody+='<p class="msg">'+(thirteenFoul(rows)?"⚠️ 倒水！這樣提交會全賠":
-   "牌型：頭 "+evalRow(rows[0]).label+" / 中 "+evalRow(rows[1]).label+" / 尾 "+evalRow(rows[2]).label)+"</p>";
- ownBody+='<div class="row-btns"><button onclick="autoThirteen()">🤖 自動擺牌建議</button>'+
+ /* 上方：已擺三道（標籤＋牌型即時判定＋牌面/空格） */
+ var rowNames=["頭道","中道","尾道"],rowNeed=[3,5,5];
+ h+='<div class="thirteen-rows">'+[0,1,2].map(function(r){
+  var cards=[];thirteenAssign.forEach(function(a,i){if(a===r)cards.push(myHand[i]);});
+  cards.sort(function(a,b){return pokerRankVal(b.r)-pokerRankVal(a.r)||b.s-a.s;});
+  var label=cards.length===rowNeed[r]?evalRow(cards).label:"還差 "+(rowNeed[r]-cards.length)+" 張";
+  var slots=cards.map(function(c){return cardHTML(c,false,true);}).join("")+
+   Array(rowNeed[r]-cards.length).fill('<span class="pcard small slot-empty"></span>').join("");
+  return '<div class="thirteen-row-panel"><span class="row-tag">'+rowNames[r]+
+   '</span><span class="row-type">'+label+'</span><span class="hand thirteen-slots">'+slots+"</span></div>";
+ }).join("")+"</div>";
+ h+='<p class="msg fixed-msg">'+(rows?(thirteenFoul(rows)?"⚠️ 倒水！這樣提交會全賠":
+   "牌型：頭 "+evalRow(rows[0]).label+" / 中 "+evalRow(rows[1]).label+" / 尾 "+evalRow(rows[2]).label):
+   "點下方手牌依序分配：未分配 → 頭道 → 中道 → 尾道（尾 ≥ 中 ≥ 頭）")+"</p>";
+ /* 下方：排序後手牌橫列 */
+ h+='<div class="my-zone"><div class="player-head"><span class="player-main">'+meP.emoji+" "+
+  esc(meP.name)+'（你）· 手牌已排序</span><span class="chips">🪙 '+meP.chips+"</span></div>"+
+  '<div class="hand overlap my-hand thirteen-hand">'+thirteenSortedIdx().map(function(i){
+   var c=myHand[i],tag=["頭","中","尾"][thirteenAssign[i]]||"";
+   return '<span class="thirteen-card">'+cardHTML(c,thirteenAssign[i]>=0,false,'onclick="cycleThirteen('+i+')"')+
+    (tag?'<span class="assign-tag">'+tag+"</span>":"")+"</span>";}).join("")+"</div></div>";
+ h+='<div class="row-btns game-actions"><button onclick="autoThirteen()">🤖 自動擺牌</button>'+
   '<button onclick="clearThirteen()">清除</button>'+
   '<button class="btn-gold" '+(rows?"":"disabled")+' onclick="submitThirteen()">✅ 確認擺牌</button></div>';
- h+=cardPlayerHTML(meP," · 你的手牌（點牌分配道別）",ownBody);
  return h;}
-
 function thirteenCurrentRows(){if(!myHand||!thirteenAssign)return null;
  var rows=[[],[],[]];
  thirteenAssign.forEach(function(a,i){if(a>=0)rows[a].push(myHand[i]);});
@@ -1182,7 +1241,7 @@ function checkersHTML(g){var seat=g.seats.indexOf(myId);
    '" r="'+(scale*0.36).toFixed(1)+'" class="ck-piece seat-fill-'+occ+(isSel?" sel":"")+
    '" onclick="checkersClick('+p.q+","+p.r+')"/>';});
  h+="</svg></div>";
- h+='<p class="hint">點自己的棋子再點目的地；可連跳。全部到達對角依名次結算（第1名得分最高）。</p>';
+ h+='<p class="hint fixed-hint">點自己的棋子再點目的地；可連跳。全部到達對角依名次結算。</p>';
  return h;}
 function checkersClick(q,r){var g=state.game;if(!myTurn())return;
  var seat=g.seats.indexOf(myId),k=checkersKey(q,r);
@@ -1199,9 +1258,10 @@ function goHTML(g){var size=g.size;
    (myTurn()&&!c?'onclick="SFX.card();sendAction({kind:\'move\',x:'+x+',y:'+y+'})"':"disabled")+
    ' aria-label="'+(x+1)+","+(y+1)+'"></button>';}
  h+="</div></div>";
- h+='<p class="hint">中國規則數子，黑貼 3 又 3/4 子；禁著點與劫爭（同形禁著）自動判定。雙方連續停一手終局數子。</p>';
- if(myTurn())h+='<div class="row-btns"><button onclick="sendAction({kind:\'pass\'})">停一手（Pass）</button></div>';
- if(g.score)h+='<p class="msg">黑 '+g.score.black+' 子 · 白 '+g.score.white+' 子</p>';
+ h+='<p class="hint fixed-hint">中國規則數子，黑貼 3 又 3/4 子；雙方連續停一手終局數子。</p>';
+ h+='<div class="row-btns game-actions"><button '+(myTurn()?"":"disabled")+
+  ' onclick="sendAction({kind:\'pass\'})">停一手（Pass）</button></div>';
+ h+='<p class="msg fixed-msg">'+(g.score?"黑 "+g.score.black+" 子 · 白 "+g.score.white+" 子":"&nbsp;")+"</p>";
  return h;}
 /* ---------- 麻將（台麻/港麻/美麻） ---------- */
 function isMahjong(t){return t==="mjtw"||t==="mjhk"||t==="mjus";}
@@ -1572,7 +1632,7 @@ function mjMeldHTML(m){var tiles=m.tiles||[m.tile,m.tile,m.tile].concat(
   m.type==="kong"||m.type==="ckong"?[m.tile]:[]);
  return '<span class="mj-meld">'+tiles.map(function(t,i){
   return mjTileHTML(t,"small"+(m.type==="ckong"&&i>0&&i<3?" back":""));}).join("")+"</span>";}
-function mjSeatHTML(g,pid){var p=playerById(pid);
+function mjSeatHTML(g,pid,compact){var p=playerById(pid);
  var h='<div class="mj-seat'+(g.turn===pid&&!g.over?" turn":"")+'">';
  h+='<div class="mj-seat-head"><span>'+MJ_WINDS[g.seatWind[pid]]+"家 "+p.emoji+" "+
   esc(p.name)+(pid===myId?"（你）":"")+(g.dealer===pid?" 👑莊":"")+
@@ -1580,7 +1640,7 @@ function mjSeatHTML(g,pid){var p=playerById(pid);
   (g.turn===pid&&!g.over?'<span>👈 輪到</span>':"")+
   (g.flowers[pid].length?'<span class="mj-flowers">'+g.flowers[pid].map(function(t){return mjTileHTML(t,"small");}).join("")+"</span>":"")+
   '<span class="chips">🪙 '+p.chips+"</span></div>";
- h+='<div class="mj-backs">'+mjBacksHTML(Math.min(g.handCounts[pid]||0,17))+"</div>";
+ if(!compact)h+='<div class="mj-backs">'+mjBacksHTML(Math.min(g.handCounts[pid]||0,17))+"</div>";
  if(g.melds[pid].length)h+='<div class="mj-melds">'+g.melds[pid].map(mjMeldHTML).join("")+"</div>";
  h+='<div class="mj-river">'+g.discards[pid].map(function(t,i){
   var isLast=g.lastDiscard&&g.lastDiscard.from===pid&&
@@ -1594,7 +1654,10 @@ function mahjongHTML(g){
   (g.stage==="pass"?" · 傳牌中（已選 "+Object.keys(g.passSubmitted).length+"/4）":"")+
   (g.stage==="claim"&&g.lastDiscard?" · "+esc(playerById(g.lastDiscard.from).name)+
    " 打出 ":"")+(g.stage==="claim"&&g.lastDiscard?mjTileHTML(g.lastDiscard.tile,"small"):"")+"</div>";
- h+='<div class="mj-table">'+g.seats.map(function(pid){return mjSeatHTML(g,pid);}).join("")+"</div>";
+ var mySeatIdx=g.seats.indexOf(myId);
+ var oppSeats=mySeatIdx>=0?g.seats.filter(function(pid){return pid!==myId;}):g.seats;
+ h+='<div class="mj-opponents">'+oppSeats.map(function(pid){return mjSeatHTML(g,pid,true);}).join("")+"</div>";
+ if(mySeatIdx>=0&&!(g.over&&g.result))h+=mjSeatHTML(g,myId,true);
  if(g.over&&g.result)return h+mjResultHTML(g);
  if(role==="tv")return h+'<p class="hint">📺 電視觀戰：手牌保密，只顯示牌河、副露與花牌</p>';
  if(!myHand||!myHand.tiles)return h+'<p class="msg">等待發牌…</p>';
