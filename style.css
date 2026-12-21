@@ -244,3 +244,21 @@ footer{text-align:center;color:var(--text-muted);font-size:12.5px;margin-top:26p
 .delta-up{color:#1f7a4d;}.delta-down{color:var(--danger);}
 .tv-layout .pcard.large{width:88px;height:124px;}
 .tv-layout .pcard.large .pc-center{font-size:56px;}
+
+/* 玩家資訊合併一列：名字/標記/狀態在左，籌碼固定最右 */
+.player-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;}
+.player-head .player-main{min-width:0;}
+.player-head .chips{margin-left:auto;flex:none;white-space:nowrap;}
+.player-row .player-head{flex:1;}
+.card-player .player-head{margin:2px 0 4px;}
+.mj-seat-head .chips{margin-left:auto;flex:none;white-space:nowrap;}
+/* 暗棋選牌結果：停留 3 秒，倒數固定高度不抽動 */
+.dark-reveal{text-align:center;padding:8px 0 2px;}
+.dark-reveal-cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0;}
+.dark-reveal-player{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px;
+ background:var(--surface-muted);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;}
+.xq-piece.large{width:76px;height:76px;font-size:42px;border-width:3px;}
+.dark-reveal-count{height:24px;line-height:24px;min-height:24px;margin:8px 0;font-weight:900;
+ color:var(--primary-dark);overflow:hidden;}
+
+.tv-layout.single{grid-template-columns:1fr;}

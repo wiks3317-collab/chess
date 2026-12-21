@@ -56,7 +56,23 @@ t("dragon win/post/triple",()=>{
  assert.strictEqual(E.dragonResult(3,10,10).mult,-2);
  assert.strictEqual(E.dragonResult(3,3,3).mult,-3);
  assert.strictEqual(E.dragonResult(3,3,9,"big").mult,1);
- assert.strictEqual(E.dragonResult(3,3,9,"small").mult,-1);});
+ assert.strictEqual(E.dragonResult(3,3,9,"small").mult,-1);
+ assert.strictEqual(E.dragonResult(1,13,7).mult,1); /* A-K 除撞柱必中 */
+ assert.strictEqual(E.dragonResult(1,13,1).mult,-2);
+ assert.strictEqual(E.dragonResult(1,2,13).mult,-1); /* A 最小不循環 */
+ assert.strictEqual(E.dragonResult(12,13,1).mult,-1);}); /* K 最大不循環 */
+t("dragon AI shoots wide gap, passes narrow",()=>{
+ const wide=E.dragonAI(2,12,"normal",300);
+ assert.ok(wide.shoot&&wide.amt>0&&wide.guess===null);
+ assert.strictEqual(E.dragonAI(7,8,"normal",300).shoot,false);
+ assert.strictEqual(E.dragonAI(7,9,"hard",300).shoot,false);
+ assert.ok(E.dragonAI(1,13,"hard",300).shoot);});
+t("dragon AI same posts guesses by boundary",()=>{
+ const aa=E.dragonAI(1,1,"normal",300),kk=E.dragonAI(13,13,"normal",300);
+ assert.ok(aa.shoot&&aa.guess==="big");
+ assert.ok(kk.shoot&&kk.guess==="small");
+ assert.strictEqual(E.dragonOdds(1,1).triple,2);
+ assert.strictEqual(E.dragonOdds(3,10).gap,6);});
 /* 妞妞 */
 t("niu niu",()=>{const e=E.niuEval([C(0,10),C(1,10),C(2,10),C(3,5),C(0,5)]);
  assert.strictEqual(e.label,"牛牛");assert.strictEqual(e.mult,3);});
@@ -210,7 +226,8 @@ t("go AI legal or pass",()=>{
 t("spectator state strips dark secrets",()=>{
  const fs=require("fs");
  const app=fs.readFileSync(__dirname+"/../app.js","utf8");
- assert.ok(app.includes('g.pickCards=g.pickCards.map'));
+ assert.ok(app.includes('g.pickCards=g.stage==="pick"?g.pickCards.map'));
+ assert.ok(app.includes(':null;}'));
  assert.ok(app.includes('p.faceUp?p:{faceUp:false}'));
  assert.ok(app.includes('msg.type==="spectate"'));});
 

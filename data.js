@@ -6,7 +6,7 @@ var CHESS_GAMES=[
  {id:"xiangqi",name:"全盤象棋",emoji:"♟️",players:2,desc:"完整規則，將死/困斃獲勝，贏家得 50 籌碼"},
  {id:"big2",name:"大老二",emoji:"🃏",players:4,desc:"梅花3先出、一條龍最大，依剩餘張數結算"},
  {id:"blackjack",name:"21 點",emoji:"🂡",players:4,desc:"輪莊、莊家17停、黑傑克1.5倍、過五關"},
- {id:"dragon",name:"射龍門",emoji:"🐉",players:4,desc:"輪莊，撞柱賠2倍、同牌賠3倍"},
+ {id:"dragon",name:"射龍門",emoji:"🐉",players:4,desc:"先看門柱再決定射/不射；同點才猜大小，撞柱2倍、同牌3倍"},
  {id:"niu",name:"妞妞",emoji:"🐮",players:4,desc:"輪莊，牛牛3倍、五公/四炸特殊牌型"},
  {id:"thirteen",name:"13 支",emoji:"🎴",players:4,desc:"擺頭/中/尾三道比牌，特殊牌型加分，打槍/全壘打"},
  {id:"darkchess",name:"半盤暗棋",emoji:"🌑",players:2,desc:"4×8 暗棋，選牌定先手與顏色，炮隔子跳吃"},
@@ -187,6 +187,34 @@ function dragonResult(post1,post2,third,guess){ /* guess: 'big'|'small'|null */
  if(third===a||third===b)return{result:"post",mult:-2,label:"撞柱，賠2倍"};
  if(third>a&&third<b)return{result:"win",mult:1,label:"射中龍門"};
  return{result:"lose",mult:-1,label:"開在門外"};}
+function dragonOdds(post1,post2,guess){ /* A=1、K=13，不循環；只依自己的門柱估算剩餘 50 張 */
+ var counts={};for(var r=1;r<=13;r++)counts[r]=4;
+ counts[post1]--;counts[post2]--;
+ var a=Math.min(post1,post2),b=Math.max(post1,post2),win=0,lose=0,post=0,triple=0;
+ if(a===b){
+  if(guess!=="big"&&guess!=="small")guess=a<=7?"big":"small";
+  for(var r2=1;r2<=13;r2++){
+   if(r2===a)triple+=counts[r2];
+   else if(guess==="big"?r2>a:r2<a)win+=counts[r2];
+   else lose+=counts[r2];}
+ }else{
+  guess=null;
+  for(var r3=1;r3<=13;r3++){
+   if(r3===a||r3===b)post+=counts[r3];
+   else if(r3>a&&r3<b)win+=counts[r3];
+   else lose+=counts[r3];}
+ }
+ return{guess:guess,win:win,lose:lose,post:post,triple:triple,
+  ev:(win-lose-2*post-3*triple)/50,gap:Math.max(0,b-a-1)};}
+function dragonAI(post1,post2,level,chips){
+ if(!chips||chips<=0)return{shoot:false,amt:0,guess:null,ev:-1};
+ var odds=dragonOdds(post1,post2,null);
+ var threshold=level==="easy"?-0.25:level==="hard"?0.08:0;
+ if(odds.ev<=threshold)return{shoot:false,amt:0,guess:odds.guess,ev:odds.ev};
+ var amt=odds.ev>=0.5?100:odds.ev>=0.25?50:odds.ev>=0.1?20:10;
+ if(level==="easy")amt=Math.min(amt,20);
+ else if(level!=="hard")amt=Math.min(amt,50);
+ return{shoot:true,amt:Math.min(amt,chips),guess:odds.guess,ev:odds.ev};}
 function niuEval(cards){var vals=cards.map(function(c){return Math.min(c.r,10);});
  var face=cards.every(function(c){return c.r>=11;});
  var counts={};cards.forEach(function(c){counts[c.r]=(counts[c.r]||0)+1;});
@@ -505,7 +533,7 @@ if(typeof module!=="undefined"&&module.exports){module.exports={
  tttWinner:tttWinner,tttAI:tttAI,gomokuWin:gomokuWin,gomokuAI:gomokuAI,
  xqInitial:xqInitial,xqLegalMoves:xqLegalMoves,xqApply:xqApply,xqInCheck:xqInCheck,xqAI:xqAI,XQ_NAME:XQ_NAME,
  big2Classify:big2Classify,big2Beats:big2Beats,big2Dragon:big2Dragon,big2AI:big2AI,big2Sort:big2Sort,big2Val:big2Val,
- bjValue:bjValue,bjIsBlackjack:bjIsBlackjack,dragonResult:dragonResult,niuEval:niuEval,niuCompare:niuCompare,
+ bjValue:bjValue,bjIsBlackjack:bjIsBlackjack,dragonResult:dragonResult,dragonOdds:dragonOdds,dragonAI:dragonAI,niuEval:niuEval,niuCompare:niuCompare,
  shuffleArr:shuffleArr,combos:combos,
  evalRow:evalRow,evalRow3:evalRow3,evalRow5:evalRow5,cmpPower:cmpPower,
  thirteenFoul:thirteenFoul,thirteenDragon:thirteenDragon,thirteenBonus:thirteenBonus,
