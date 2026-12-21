@@ -331,6 +331,7 @@ button{touch-action:manipulation;}
  .game-panel .timer{height:22px;line-height:22px;min-height:22px;}
  .game-panel .player-row{padding:6px 10px;margin:4px 0;font-size:14px;}
  .game-panel button{min-height:44px;padding:8px 12px;font-size:15px;}
+ .game-panel .board-go button,.game-panel .board-weiqi button,.game-panel .board-xq button,.game-panel .dark-cell,.game-panel .board-ttt button,.game-panel .pcard,.game-panel .mtile{min-height:0;padding:0;}
  .game-panel .row-btns{margin:6px 0;}
  .game-panel .game-actions{min-height:48px;}
  .game-panel .hint{font-size:12px;}
@@ -398,3 +399,7 @@ button{touch-action:manipulation;}
  .game-panel .pcard .pc-center{font-size:23px;}
  .game-panel .pcard.small .pc-center{font-size:16px;}
 }
+
+/* 麻將筒/條 SVG 牌面（取代百分比定位 <i>，避免 iOS 壓成細線） */
+.mtile .mj-svg{display:block;width:84%;height:64%;flex:none;overflow:visible;}
+.mtile.small .mj-svg{width:86%;height:62%;}

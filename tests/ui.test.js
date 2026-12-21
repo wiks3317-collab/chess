@@ -223,6 +223,9 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
    /\.game-panel \.msg\{height:44px/.test(css)&&
    /\.game-panel \.status-bar\{height:30px/.test(css)&&
    css.includes(".fixed-msg{height:26px"));
+ t("mahjong tong/tiao rendered as inline SVG (not squashed <i>)",
+   fs.readFileSync(path.join(dir,"app.js"),"utf8").includes('class="mj-svg ')&&fs.readFileSync(path.join(dir,"app.js"),"utf8").includes('viewBox="0 0 100 80"')&&
+   css.includes(".mtile .mj-svg{display:block;width:84%;height:64%;flex:none"));
  console.log("\n"+pass+" passed, "+fail+" failed");
  process.exit(fail?1:0);
 })();

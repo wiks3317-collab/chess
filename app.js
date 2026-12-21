@@ -1278,8 +1278,15 @@ var MJ_PAT={1:[[50,50]],2:[[30,28],[70,72]],3:[[26,24],[50,50],[74,76]],
  7:[[24,20],[50,20],[76,20],[30,52],[70,52],[30,80],[70,80]],
  8:[[30,16],[70,16],[30,39],[70,39],[30,61],[70,61],[30,84],[70,84]],
  9:[[24,22],[50,22],[76,22],[24,50],[50,50],[76,50],[24,78],[50,78],[76,78]]};
-function mjPatHTML(cls,n){return '<span class="'+cls+' d'+n+'">'+MJ_PAT[n].map(function(p){
- return '<i style="left:'+p[0]+'%;top:'+p[1]+'%"></i>';}).join("")+"</span>";}
+function mjPatHTML(cls,n){
+ /* inline SVG：iOS Safari 對百分比定位的 <i> 會壓扁成細線，SVG viewBox 保證尺寸 */
+ var dots=cls==="mj-dots",r=n===1?26:(n>=7?11.5:13),shapes="";
+ MJ_PAT[n].forEach(function(p){
+  if(dots)shapes+='<circle cx="'+p[0]+'" cy="'+(p[1]*0.8)+'" r="'+r+'" fill="'+(n===1?"#c21837":"#2456a6")+'" stroke="#7fb2e5" stroke-width="3"/>';
+  else{var w=n===1?30:17,h=n===1?62:(n>=7?20:24);
+   shapes+='<rect x="'+(p[0]-w/2)+'" y="'+(p[1]*0.8-h/2)+'" width="'+w+'" height="'+h+'" rx="6" fill="#1f7a4d" stroke="#145c38" stroke-width="2"/>'
+    +'<line x1="'+(p[0]-w/2+2)+'" y1="'+(p[1]*0.8)+'" x2="'+(p[0]+w/2-2)+'" y2="'+(p[1]*0.8)+'" stroke="#a7e8c5" stroke-width="2.5"/>';}});
+ return '<svg class="mj-svg '+cls+' d'+n+'" viewBox="0 0 100 80" aria-hidden="true" focusable="false">'+shapes+"</svg>";}
 function mjTileHTML(t,cls,onclick){var lab=mjLabel(t),inner="";
  if(t<9)inner='<span class="mj-num">'+(t+1)+'</span><small>萬</small>';
  else if(t<18){var n=t-8;
