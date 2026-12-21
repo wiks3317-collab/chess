@@ -1,10 +1,10 @@
-/* UI 冒煙測試（jsdom）：射龍門下注流程、牌面圖示元件、狀態圖示。
-   執行：npm i jsdom 後 node tests/ui.test.js（無 jsdom 時跳過） */
+/* UI 冒煙測試（jsdom）：射龍門下注流程、牌面圖示元件、狀態圖示、安全三件套。
+   執行：npm install 後 node tests/ui.test.js（或 npm test）。缺 jsdom 直接失敗（exit 1），不假綠。 */
 const fs=require("fs"),path=require("path");
 let JSDOM;
 try{JSDOM=require("jsdom").JSDOM;}
 catch(e){try{JSDOM=require(path.join(process.env.HOME,"workspace/test-env/node_modules/jsdom")).JSDOM;}
- catch(e2){console.log("SKIP ui.test.js: jsdom not installed");process.exit(0);}}
+ catch(e2){console.error("FAIL ui.test.js: jsdom not installed，請先執行 npm install");process.exit(1);}}
 const dir=path.join(__dirname,"..");
 const html=fs.readFileSync(path.join(dir,"index.html"),"utf8")
  .replace(/<script[^>]*src=[^>]*><\/script>/g,"").replace(/<link[^>]*>/g,"");
@@ -226,6 +226,93 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  t("mahjong tong/tiao rendered as inline SVG (not squashed <i>)",
    fs.readFileSync(path.join(dir,"app.js"),"utf8").includes('class="mj-svg ')&&fs.readFileSync(path.join(dir,"app.js"),"utf8").includes('viewBox="0 0 100 80"')&&
    css.includes(".mtile .mj-svg{display:block;width:84%;height:64%;flex:none"));
+
+ /* ===== 安全三件套：身分綁連線 / 移除按鈕 XSS / 心跳還原 online ===== */
+ run("clearTimeout(aiTimer);role='host';settings.game='ttt';"+
+   "state={phase:'lobby',roomCode:'123456',hostId:myId,players:[newPlayer(myId,'主持人',false)],"+
+   "waitingPlayers:[],settings:settings,game:null,message:'',round:0,dealerIdx:1,dealerRoundCount:0};"+
+   "guestConns={};spectatorConns={};hostLastSeen={};offlineAuto={};render();"+
+   "window.__mkConn=function(){return{sent:[],send:function(m){this.sent.push(m);},close:function(){}};};"+
+   "window.__cA=__mkConn();hostOnMsg(__cA,{type:'join',id:'guestA',name:'阿甲'});"+
+   "window.__cB=__mkConn();hostOnMsg(__cB,{type:'join',id:'guestB',name:'阿乙'});");
+ t("guests join and bind to connection",
+   w.__cA._pid==="guestA"&&w.__cB._pid==="guestB");
+ /* 冒充主持人：客人連線自帶 id=myId 想移除他人/開局，一律以連線身分處理而被拒 */
+ run("hostOnMsg(__cA,{type:'action',id:myId,action:{kind:'remove',pid:'guestB'}});"+
+   "hostOnMsg(__cA,{type:'action',id:myId,action:{kind:'start'}});"+
+   "hostOnMsg(__cA,{type:'action',id:myId,action:{kind:'settings',settings:{game:'go'}}});"+
+   "window.__impHost=state.players.some(p=>p.id==='guestB')&&state.phase==='lobby'&&settings.game==='ttt';");
+ t("guest spoofing host id cannot remove/start/change settings",w.__impHost===true);
+ /* 冒充他人出牌：輪到主持人時客人自帶 id=myId 下棋被拒；輪到客人時用的是連線身分（O） */
+ run("removePlayer('guestB');settings.game='ttt';startGame();clearTimeout(aiTimer);"+
+   "hostOnMsg(__cA,{type:'action',id:myId,action:{kind:'move',i:0}});"+
+   "window.__spoofMove=state.game.board[0]===''&&state.game.turn===myId;"+
+   "sendAction({kind:'move',i:0});clearTimeout(aiTimer);"+
+   "hostOnMsg(__cA,{type:'action',id:myId,action:{kind:'move',i:1}});"+
+   "window.__boundMove=state.game.board[1]===state.game.marks['guestA']&&state.game.marks['guestA']==='O';");
+ t("spoofed move on host turn rejected",w.__spoofMove===true);
+ t("move uses connection-bound id, not msg id",w.__boundMove===true);
+ /* 觀戰者連線拒絕一切 action/join */
+ run("window.__cS=__mkConn();hostOnMsg(__cS,{type:'spectate',id:'tv1'});"+
+   "window.__specBound=__cS._spectator===true;"+
+   "hostOnMsg(__cS,{type:'action',id:myId,action:{kind:'lobby'}});"+
+   "hostOnMsg(__cS,{type:'action',id:'guestA',action:{kind:'move',i:2}});"+
+   "hostOnMsg(__cS,{type:'join',id:'guestC',name:'混入'});"+
+   "hostOnMsg(__cS,{type:'leave',id:'guestA'});"+
+   "window.__specOk=state.phase==='game'&&state.game.board[2]===''&&"+
+   "!state.players.some(p=>p.id==='guestC')&&state.players.some(p=>p.id==='guestA');");
+ t("spectator binds read-only",w.__specBound===true);
+ t("spectator actions/join/leave all rejected",w.__specOk===true);
+ /* 新連線冒用主持人 id / 在線玩家 id / 非法 id 加入皆拒絕 */
+ run("window.__cX=__mkConn();hostOnMsg(__cX,{type:'join',id:myId,name:'假主持'});window.__x1=!__cX._pid;"+
+   "window.__cY=__mkConn();hostOnMsg(__cY,{type:'join',id:'guestA',name:'假阿甲'});"+
+   "window.__x2=!__cY._pid&&guestConns['guestA']===__cA;"+
+   "window.__cZ=__mkConn();hostOnMsg(__cZ,{type:'join',id:\"a';alert(1)//\",name:'壞'});window.__x3=!__cZ._pid;"+
+   "window.__cW=__mkConn();hostOnMsg(__cW,{type:'action',id:myId,action:{kind:'lobby'}});"+
+   "window.__x4=state.phase==='game';");
+ t("fresh join cannot impersonate host id",w.__x1===true);
+ t("fresh join cannot hijack online player id",w.__x2===true);
+ t("join with invalid id rejected",w.__x3===true);
+ t("unbound connection action rejected",w.__x4===true);
+ /* 移除按鈕 XSS：惡意名字只以跳脫文字顯示，按鈕用 data-pid 無 inline onclick */
+ run("clearTimeout(aiTimer);sendAction({kind:'lobby'});"+
+   "var evil=state.players.filter(p=>p.id==='guestA')[0];"+
+   "evil.name=\"'<img src=x onerror=window.__xss=1>\";renderLobby();");
+ const rmBtn=w.document.querySelector('[data-remove-pid="guestA"]');
+ t("remove button uses data-pid, no inline onclick",
+   !!rmBtn&&rmBtn.getAttribute("onclick")===null&&
+   appHTML().includes('data-remove-pid="guestA"'));
+ t("malicious name escaped, not executed",
+   w.__xss===undefined&&!w.document.querySelector("#app img")&&
+   appHTML().includes("&lt;img"));
+ run("window.__badBtn=removeBtnHTML({id:\"x'\\\"><svg\",name:'n',isAI:false});");
+ t("remove button omitted for invalid pid",w.__badBtn==="");
+ run("window.__confirmMsg='';window.confirm=function(m){window.__confirmMsg=m;return true;};"+
+   "document.querySelector('[data-remove-pid=\"guestA\"]').click();"+
+   "window.__afterDeleg=state.players.map(p=>p.id);");
+ t("delegated remove click works, confirm is plain text",
+   !w.__afterDeleg.includes("guestA")&&w.__xss===undefined&&
+   w.__confirmMsg.includes("<img"));
+ /* 心跳還原：切背景逾時標離線+AI 代打，心跳恢復還原 online 並停代打，下一局不排除 */
+ run("window.__cH=__mkConn();hostOnMsg(__cH,{type:'join',id:'guestH',name:'心跳客'});"+
+   "settings.game='ttt';startGame();clearTimeout(aiTimer);"+
+   "hostLastSeen['guestH']=Date.now()-20000;checkHeartbeats();"+
+   "var hp=state.players.filter(p=>p.id==='guestH')[0];"+
+   "window.__offState=hp.online===false&&hp.auto===true;"+
+   "hostOnMsg(__cH,{type:'ping',id:'someoneElse'});"+
+   "window.__onState=hp.online===true&&hp.auto===false;"+
+   "clearTimeout(aiTimer);sendAction({kind:'lobby'});settings.game='ttt';startGame();clearTimeout(aiTimer);"+
+   "window.__nextIds=state.players.map(p=>p.id);");
+ t("heartbeat timeout marks offline + AI takeover",w.__offState===true);
+ t("heartbeat ping restores online and stops forced AI takeover",w.__onState===true);
+ t("restored player joins next game",w.__nextIds.includes("guestH"));
+ /* 玩家自己開的代打，心跳恢復不應被關掉 */
+ run("var hp2=state.players.filter(p=>p.id==='guestH')[0];hp2.auto=true;hp2.online=false;offlineAuto={};"+
+   "hostOnMsg(__cH,{type:'ping',id:'guestH'});"+
+   "window.__manualAuto=hp2.online===true&&hp2.auto===true;hp2.auto=false;"+
+   "clearTimeout(aiTimer);sendAction({kind:'lobby'});");
+ t("manual AI takeover kept after heartbeat restore",w.__manualAuto===true);
+
  console.log("\n"+pass+" passed, "+fail+" failed");
  process.exit(fail?1:0);
 })();

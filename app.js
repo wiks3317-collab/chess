@@ -72,6 +72,9 @@ var settingsOpenFor=null,guestWaitingLobby=false;
 var settings={game:"big2",aiLevel:"normal",timer:20,dealerRounds:3,dragonAnte:20,goSize:9,checkersCount:2,mjFlowers:1,mjBase:1};
 var hostHands={},hostDeck=[],hostPosts={},hostRows={},hostMJ=null,selectedMJ=[],mjSel=-1,aiTimer=null,turnDeadline=0,tickTimer=null,tvCode="",tvRetries=0;
 var hostLastSeen={},heartbeatTimer=null,guestPingTimer=null,dragonTimer=null;
+var offlineAuto={};/* 因離線被迫開啟 AI 代打的玩家（主持人端記錄，不進 state）；心跳恢復時只關閉這類代打，不動玩家自己開的 */
+/* 玩家/觀戰 id 白名單：英數、底線、連字號，1–32 字（本機產生的 id 為 p+8 碼 base36） */
+function isValidPid(id){return typeof id==="string"&&/^[A-Za-z0-9_-]{1,32}$/.test(id);}
 var EMOJIS=["😀","😎","🦊","🐼","🐯","🐸","🦁","🐰"];
 function me(){return state?state.players.filter(function(p){return p.id===myId;})[0]:null;}
 function playerById(id){return state?state.players.filter(function(p){return p.id===id;})[0]:null;}
@@ -104,10 +107,17 @@ function sendPrivate(pid){if(role!=="host")return;var hand=hostHands[pid]||null;
 function sendAllPrivate(){state.players.forEach(function(p){sendPrivate(p.id);});}
 function markOffline(pid,reason){var p=roomPlayerById(pid);if(!p||p.isAI)return false;
  var wasOnline=p.online;p.online=false;
- if(playerById(pid)&&state.phase==="game"&&!p.auto){p.auto=true;p.aiLevel="normal";}
+ if(playerById(pid)&&state.phase==="game"&&!p.auto){p.auto=true;p.aiLevel="normal";offlineAuto[pid]=true;}
  if(wasOnline){state.message=p.name+" 已離線"+(state.phase==="game"&&playerById(pid)?"，本局 AI 代打":"")+" 📴";
   broadcast();scheduleAI();}
  return wasOnline;}
+/* 客人任何訊息（含 ping 心跳）都算活著：更新 lastSeen；若先前因切背景逾時被標離線，
+   還原 online 並停止「因離線被迫開啟」的 AI 代打（玩家自己開的代打不動），下一局不被排除 */
+function noteGuestSeen(pid){hostLastSeen[pid]=Date.now();
+ var p=roomPlayerById(pid);if(!p||p.isAI||p.online)return;
+ p.online=true;
+ if(offlineAuto[pid]){delete offlineAuto[pid];if(playerById(pid))p.auto=false;}
+ state.message=p.name+" 已重新連線 📶";broadcast();scheduleAI();}
 function checkHeartbeats(){if(role!=="host"||!state)return;var now=Date.now(),changed=false;
  Object.keys(guestConns).forEach(function(pid){
   var p=roomPlayerById(pid);
@@ -128,31 +138,43 @@ function hostCreate(code){role="host";peer=new Peer(PEER_PREFIX+code);
   conn.on("error",function(){
    if(conn._pid&&!conn._spectator&&guestConns[conn._pid]===conn)markOffline(conn._pid,"error");});});
  peer.on("error",function(e){toast("連線錯誤："+e.type);});}
-function hostOnMsg(conn,msg){if(!state)return;
- if(msg.type==="spectate"){conn._pid=msg.id;conn._spectator=true;
+function hostOnMsg(conn,msg){if(!state||!msg||typeof msg!=="object")return;
+ /* 安全：身分綁死連線。連線一旦以 join/spectate 綁定，之後所有訊息一律用連線對應的
+    玩家 id，完全不信任訊息自帶的 id —— 不能冒充他人出牌、移除玩家或主持人。 */
+ if(conn._spectator)return;/* 觀戰者連線唯讀：拒絕一切訊息（含 action/auto/leave/join） */
+ if(conn._pid){var pid=conn._pid;var bp=roomPlayerById(pid);
+  if(bp&&bp.isAI)return;/* 已離開/被移除、座位改 AI 後，舊連線不得再操作該座位 */
+  noteGuestSeen(pid);
+  if(msg.type==="ping"){try{conn.send({type:"pong"});}catch(e){}return;}
+  if(msg.type==="join"){broadcast();sendPrivate(pid);return;}/* 同連線重送 join：只同步狀態，不改身分/名字 */
+  if(msg.type==="leave"){handleGuestLeave(pid);return;}
+  if(msg.type==="action"){if(msg.action&&typeof msg.action==="object"&&playerById(pid))handleAction(pid,msg.action);return;}
+  if(msg.type==="auto"){var p=playerById(pid);if(p){p.online=true;p.auto=!!msg.auto;
+    if(p.auto)p.aiLevel="normal";else delete offlineAuto[pid];
+    state.message=p.name+(p.auto?" 開啟 AI 代打":" 回來接手了");broadcast();scheduleAI();}return;}
+  return;}
+ /* 未綁定連線：只接受 spectate / join，且 id 必須通過白名單、不得冒用主持人或 AI 座位 */
+ if(msg.type==="spectate"){if(!isValidPid(msg.id)||msg.id===myId||roomPlayerById(msg.id)||guestConns[msg.id])return;
+  conn._pid=msg.id;conn._spectator=true;
   spectatorConns[msg.id]=conn;
   try{conn.send({type:"state",state:publicState()});}catch(e){}
   state.message="📺 電視觀戰加入（共 "+Object.keys(spectatorConns).length+" 台）";broadcast();return;}
- if(!msg.id)return;
- conn._pid=msg.id;hostLastSeen[msg.id]=Date.now();
- if(msg.type==="ping"){try{conn.send({type:"pong"});}catch(e){}return;}
- if(msg.type==="join"){guestConns[msg.id]=conn;
-  var existing=roomPlayerById(msg.id);
-  if(existing){existing.online=true;
-   if(playerById(msg.id))existing.auto=false;
-   state.message=existing.name+(state.phase==="game"&&!playerById(msg.id)?
-    " 已連線，將於下一局加入":" 已重新連線");}
-  else{var np=newPlayer(msg.id,String(msg.name||"玩家").slice(0,10),false);
-   if(state.phase==="game"){state.waitingPlayers=waitingPlayers();state.waitingPlayers.push(np);
-    state.message=np.name+" 已加入房間，將於下一局參賽";}
-   else{state.players.push(np);state.message=np.name+" 加入了房間";}}
-  broadcast();sendPrivate(msg.id);}
- else if(msg.type==="leave"){handleGuestLeave(msg.id);}
- else if(msg.type==="action"){if(playerById(msg.id))handleAction(msg.id,msg.action);}
- else if(msg.type==="auto"){var p=playerById(msg.id);if(p){p.online=true;p.auto=!!msg.auto;if(p.auto)p.aiLevel="normal";
-   state.message=p.name+(p.auto?" 開啟 AI 代打":" 回來接手了");broadcast();scheduleAI();}}}
+ if(msg.type!=="join"||!isValidPid(msg.id)||msg.id===myId)return;
+ var existing=roomPlayerById(msg.id);
+ if(existing&&existing.isAI)return;/* 不得冒用 AI 座位 */
+ if(existing&&guestConns[msg.id]&&guestConns[msg.id]!==conn&&existing.online)return;/* 該玩家已有活連線：拒絕冒用其 id 加入 */
+ conn._pid=msg.id;guestConns[msg.id]=conn;hostLastSeen[msg.id]=Date.now();
+ if(existing){existing.online=true;
+  if(offlineAuto[msg.id]){delete offlineAuto[msg.id];if(playerById(msg.id))existing.auto=false;}
+  state.message=existing.name+(state.phase==="game"&&!playerById(msg.id)?
+   " 已連線，將於下一局加入":" 已重新連線");}
+ else{var np=newPlayer(msg.id,String(msg.name||"玩家").slice(0,10),false);
+  if(state.phase==="game"){state.waitingPlayers=waitingPlayers();state.waitingPlayers.push(np);
+   state.message=np.name+" 已加入房間，將於下一局參賽";}
+  else{state.players.push(np);state.message=np.name+" 加入了房間";}}
+ broadcast();sendPrivate(msg.id);}
 function handleGuestLeave(pid){var p=roomPlayerById(pid);if(!p)return;
- var conn=guestConns[pid];delete guestConns[pid];delete hostLastSeen[pid];
+ var conn=guestConns[pid];delete guestConns[pid];delete hostLastSeen[pid];delete offlineAuto[pid];
  if(state.phase==="game"&&playerById(pid)){
   p.isAI=true;p.auto=false;p.online=false;p.aiLevel="normal";
   state.message=p.name+" 已離開房間，本局座位改由 AI 代打 🤖";}
@@ -165,7 +187,7 @@ function removePlayer(pid){if(role!=="host"||!state||pid===myId)return;
  var p=roomPlayerById(pid);if(!p||p.isAI)return;
  var conn=guestConns[pid];
  if(conn)try{conn.send({type:"removed",message:"你已被主持人移出房間"});}catch(e){}
- delete guestConns[pid];delete hostLastSeen[pid];
+ delete guestConns[pid];delete hostLastSeen[pid];delete offlineAuto[pid];
  if(state.phase==="game"&&playerById(pid)){
   p.isAI=true;p.auto=false;p.online=false;p.aiLevel="normal";
   state.message=p.name+" 已被主持人移除，本局座位改由 AI 代打 🤖";}
@@ -178,7 +200,7 @@ function cleanupToEntry(msg){clearInterval(guestPingTimer);clearInterval(heartbe
  clearTimeout(aiTimer);clearTimeout(dragonTimer);clearDarkRevealTimer();
  if(hostConn)try{hostConn.close();}catch(e){}
  if(peer)try{peer.destroy();}catch(e){}
- role=null;peer=null;hostConn=null;guestConns={};spectatorConns={};hostLastSeen={};
+ role=null;peer=null;hostConn=null;guestConns={};spectatorConns={};hostLastSeen={};offlineAuto={};
  state=null;myHand=null;hostHands={};hostMJ=null;tvCode="";tvRetries=0;
  renderEntry();if(msg)toast(msg);}
 function leaveRoom(){if(!state){cleanupToEntry();return;}
@@ -747,7 +769,7 @@ function armTimer(){turnDeadline=Date.now()+settings.timer*1000;
    if(left<=0&&role==="host"&&state.game.stage==="dragonResult")return;
    if(left<=0&&role==="host"){var p=playerById(state.game.turn);
     if(p&&!isAITurn(p)){toast(p.name+" 逾時，AI 代走");p.auto=true;scheduleAI();
-     setTimeout(function(){p.auto=false;broadcast();},1500);}}}}
+     setTimeout(function(){if(!offlineAuto[p.id])p.auto=false;broadcast();},1500);}}}}
  ,500);}
 
 /* ---------- 畫面 ---------- */
@@ -786,8 +808,15 @@ function playerHeadHTML(p,extra){var g=state.game;
 function cardPlayerHTML(p,extra,body){var g=state.game;
  return '<div class="card-player'+(g&&g.turn===p.id&&!g.over?" turn":"")+'">'+
   playerHeadHTML(p,extra)+(body||"")+"</div>";}
-function removeBtnHTML(p){return role==="host"&&p.id!==myId&&!p.isAI?
- ' <button class="mini-btn btn-red" onclick="if(confirm(\'確定移除 '+esc(p.name)+'？\'))sendAction({kind:\'remove\',pid:\''+p.id+'\'})">移除</button>':"";}
+/* 移除按鈕不用 inline onclick：玩家名字/id 不進 JS 字串，改 data-pid + 事件委派，避免 XSS；
+   id 先過白名單才輸出，名字只以 esc() 純文字顯示、confirm 內為純文字 */
+function removeBtnHTML(p){return role==="host"&&p.id!==myId&&!p.isAI&&isValidPid(p.id)?
+ ' <button type="button" class="mini-btn btn-red" data-remove-pid="'+esc(p.id)+'">移除</button>':"";}
+document.addEventListener("click",function(e){
+ var btn=e.target&&e.target.closest?e.target.closest("[data-remove-pid]"):null;if(!btn)return;
+ var pid=btn.getAttribute("data-remove-pid");if(!isValidPid(pid))return;
+ var p=roomPlayerById(pid);
+ if(confirm("確定移除 "+(p?p.name:"")+"？"))sendAction({kind:"remove",pid:pid});});
 function playersHTML(showRemove){var g=state.game;
  return state.players.map(function(p){var extra="";
   if(g&&g.type==="big2")extra=" · 剩 "+(g.counts[p.id]!=null?g.counts[p.id]:"-")+" 張"+(g.announced&&g.announced[p.id]?" 📣":"");
