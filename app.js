@@ -31,16 +31,34 @@ function applyTheme(t){
  if(meta){var bg=THEME_BG[t];
   if(!bg){try{bg=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"#13171a":"#f4f5f6";}catch(e){bg="#f4f5f6";}}
   meta.setAttribute("content",bg);}
- var sel=$("themeSelect");if(sel)sel.value=t;
- var sw=$("themeSwatches");
- if(sw)sw.innerHTML=THEMES.map(function(x){
-  return '<button type="button" class="theme-swatch'+(x[0]===t?" sel":"")+'" title="'+x[1]+
-   '" aria-label="主題：'+x[1]+'" aria-pressed="'+(x[0]===t)+'" style="background:'+x[2]+
-   '" onclick="setTheme(\''+x[0]+'\')"></button>';}).join("");
+ var menu=$("themeMenu");
+ if(menu)menu.innerHTML=THEMES.map(function(x){
+  return '<button type="button" role="menuitemradio" class="theme-item'+(x[0]===t?" sel":"")+
+   '" aria-checked="'+(x[0]===t)+'" onclick="setTheme(\''+x[0]+'\');closeThemeMenu()">'+
+   '<span class="theme-swatch" style="background:'+x[2]+'"></span>'+x[1]+
+   (x[0]===t?'<span class="theme-check">✓</span>':"")+'</button>';}).join("");
 }
 function setTheme(t){if(!THEMES.some(function(x){return x[0]===t;}))t="auto";
  try{localStorage.setItem("chess-theme",t);}catch(e){}
  applyTheme(t);}
+function closeThemeMenu(){var m=$("themeMenu"),f=$("themeFab");
+ if(m)m.hidden=true;if(f)f.setAttribute("aria-expanded","false");}
+function toggleThemeMenu(){var m=$("themeMenu"),f=$("themeFab");if(!m)return;
+ var open=m.hidden;m.hidden=!open;
+ if(f)f.setAttribute("aria-expanded",String(open));
+ if(open){var cur=m.querySelector(".theme-item.sel")||m.querySelector(".theme-item");
+  if(cur)cur.focus();}}
+document.addEventListener("click",function(e){
+ var c=e.target.closest?e.target.closest(".theme-corner"):null;
+ if(e.target.id==="themeFab"||(e.target.closest&&e.target.closest("#themeFab")))toggleThemeMenu();
+ else if(!c)closeThemeMenu();});
+document.addEventListener("keydown",function(e){
+ var m=$("themeMenu");if(!m||m.hidden)return;
+ if(e.key==="Escape"){closeThemeMenu();var f=$("themeFab");if(f)f.focus();}
+ else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();
+  var items=[].slice.call(m.querySelectorAll(".theme-item"));
+  var i=items.indexOf(document.activeElement);
+  i=(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;items[i].focus();}});
 applyTheme(currentTheme());
 try{if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)")
  .addEventListener("change",function(){if(currentTheme()==="auto")applyTheme("auto");});}catch(e){}

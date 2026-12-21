@@ -51,6 +51,21 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  t("card back component",w.__back.includes("pcard back"));
  t("mahjong tong tile dots icon",w.__mj.includes("mj-dots"));
  t("mahjong wan tile icon",w.__mjw.includes("mj-num")&&w.__mjw.includes("萬"));
+ /* 主題選擇：右上角按鈕＋彈出選單，不佔頁首版面 */
+ const fab=w.document.getElementById("themeFab"),menu=w.document.getElementById("themeMenu");
+ t("theme fab top-right, no old theme bar",!!fab&&!!menu&&!w.document.querySelector(".theme-bar"));
+ t("theme menu hidden with 7 items",menu.hidden===true&&menu.querySelectorAll(".theme-item").length===7);
+ fab.click();
+ t("theme menu opens",menu.hidden===false&&fab.getAttribute("aria-expanded")==="true");
+ [...menu.querySelectorAll(".theme-item")].find(i=>i.textContent.includes("海洋")).click();
+ t("theme select applies+stores+closes",w.document.documentElement.dataset.theme==="ocean"
+   &&w.localStorage.getItem("chess-theme")==="ocean"&&menu.hidden===true);
+ t("selected theme marked",menu.querySelector(".theme-item.sel").textContent.includes("海洋"));
+ fab.click();
+ w.document.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+ t("esc closes theme menu",menu.hidden===true);
+ fab.click();w.document.body.click();
+ t("outside click closes theme menu",menu.hidden===true);
  console.log("\n"+pass+" passed, "+fail+" failed");
  process.exit(fail?1:0);
 })();

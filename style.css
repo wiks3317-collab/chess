@@ -178,13 +178,17 @@ footer{text-align:center;color:var(--text-muted);font-size:12.5px;margin-top:26p
 .mj-result{text-align:left;background:var(--surface-muted);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 14px;margin:10px 0;line-height:1.8;}
 @media(max-width:640px){.mtile{width:34px;height:48px;font-size:14px;}.mtile.small{width:25px;height:35px;}}
 
-/* 主題選擇（入口/大廳/遊戲/電視共用，置於頁首） */
-.theme-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 2px;}
-.theme-bar .theme-label{font-size:13px;font-weight:700;color:var(--text-muted);}
-.theme-bar select{width:auto;min-height:40px;padding:6px 10px;font-size:14px;border-radius:999px;}
-.theme-swatches{display:inline-flex;gap:6px;align-items:center;}
-.theme-swatch{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:2px solid var(--border);}
-.theme-swatch.sel{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 50%,transparent);}
+/* 主題選擇：右上角緊湊按鈕＋彈出選單，不佔版面高度 */
+.theme-corner{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:70;}
+.theme-fab{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card-bg);border:1.5px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.18);}
+.theme-fab:focus-visible,.theme-item:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
+.theme-menu{position:absolute;top:52px;right:0;min-width:176px;background:var(--card-bg);border:1.5px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 14px 34px rgba(0,0,0,.28);padding:6px;display:flex;flex-direction:column;gap:2px;}
+.theme-menu[hidden]{display:none;}
+.theme-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:none;border-radius:var(--radius-md);background:transparent;color:var(--text);font-size:15px;font-weight:700;text-align:left;}
+.theme-item:hover,.theme-item:focus{background:var(--surface-muted);}
+.theme-item.sel{color:var(--primary);}
+.theme-check{margin-left:auto;font-weight:900;}
+.theme-swatch{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--border);display:inline-block;}
 @media(prefers-reduced-motion:reduce){button{transition:none;}.toast{transition:none;}}
 
 /* 圖示化牌面與狀態（撲克牌/麻將/棋子/狀態列） */
