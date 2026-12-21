@@ -17,6 +17,34 @@ var SFX={ctx:null,on:localStorage.getItem("chess-sfx")!=="0",
  win:function(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){SFX.tone(f,0.22,"triangle",0.09);},i*110);});},
  lose:function(){[392,330,262].forEach(function(f,i){setTimeout(function(){SFX.tone(f,0.25,"sawtooth",0.05);},i*140);});}};
 document.addEventListener("pointerdown",function(){SFX.init();},{once:true});
+/* ---------- 主題選擇（與其他 repo 一致：六主題＋跟隨系統） ---------- */
+var THEMES=[["auto","跟隨系統","linear-gradient(135deg,#f4f5f6 50%,#13171a 50%)"],
+ ["light","淺色","#f4f5f6"],["dark","深色","#13171a"],["sepia","護眼米色","#f1e8d4"],
+ ["forest","森林","#eaf2ec"],["ocean","海洋","#0b1e2d"],["dracula","Dracula","#282a36"]];
+var THEME_BG={light:"#f4f5f6",dark:"#13171a",sepia:"#f1e8d4",forest:"#eaf2ec",ocean:"#0b1e2d",dracula:"#1e1f29"};
+function currentTheme(){try{var t=localStorage.getItem("chess-theme");
+ return THEMES.some(function(x){return x[0]===t;})?t:"auto";}catch(e){return "auto";}}
+function applyTheme(t){
+ if(t==="auto")delete document.documentElement.dataset.theme;
+ else document.documentElement.dataset.theme=t;
+ var meta=document.querySelector('meta[name="theme-color"]');
+ if(meta){var bg=THEME_BG[t];
+  if(!bg){try{bg=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"#13171a":"#f4f5f6";}catch(e){bg="#f4f5f6";}}
+  meta.setAttribute("content",bg);}
+ var sel=$("themeSelect");if(sel)sel.value=t;
+ var sw=$("themeSwatches");
+ if(sw)sw.innerHTML=THEMES.map(function(x){
+  return '<button type="button" class="theme-swatch'+(x[0]===t?" sel":"")+'" title="'+x[1]+
+   '" aria-label="主題：'+x[1]+'" aria-pressed="'+(x[0]===t)+'" style="background:'+x[2]+
+   '" onclick="setTheme(\''+x[0]+'\')"></button>';}).join("");
+}
+function setTheme(t){if(!THEMES.some(function(x){return x[0]===t;}))t="auto";
+ try{localStorage.setItem("chess-theme",t);}catch(e){}
+ applyTheme(t);}
+applyTheme(currentTheme());
+try{if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)")
+ .addEventListener("change",function(){if(currentTheme()==="auto")applyTheme("auto");});}catch(e){}
+
 
 var myId="p"+Math.random().toString(36).slice(2,10),myName="",role=null,peer=null,hostConn=null,guestConns={},spectatorConns={};
 var state=null,myHand=null,selectedCards=[],selectedXQ=null,selectedDark=null,selectedCheckers=null;

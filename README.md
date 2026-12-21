@@ -49,6 +49,7 @@
 平糊 1、門前清 1、自摸 1、門清自摸額外 1、門風/圈風刻 1、三元刻 1、正花每張 1、無花 1、混一色 3、清一色 7、對對糊 3、混么九 3、清么九 10、小三元 5、大三元 8、小四喜 8、大四喜 13、字一色 10、十三么 13、十八羅漢（四槓）13、天糊/地糊/人糊 13、槓上開花 1、搶槓 1、海底撈月 1、河底撈魚 1。
 
 ## 開發
-- 靜態網頁：`index.html` / `style.css` / `data.js`（規則引擎）/ `app.js`（房間、AI、UI）。
+- 靜態網頁：`index.html` / `style.css` / `data.js`（規則引擎）/ `mahjong.js` / `app.js`（房間、AI、UI）。
+- 外觀：簡約風，與其他站統一設計 token；頁首可選主題（跟隨系統／淺色／深色／護眼米色／森林／海洋／Dracula），選擇會記住，電視觀戰同步套用。
 - 連線：PeerJS，主持人權威，6 位數字房間碼，分享連結帶 `?room=` 與 `openExternalBrowser=1`（LINE）。
 - 測試：`node tests/engines.test.js`、`node tests/mahjong.test.js`。

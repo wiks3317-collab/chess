@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>棋牌對戰</title>
 <meta name="description" content="線上即時棋牌對戰：象棋、暗棋、跳棋、圍棋、大老二、13支、21點、射龍門、妞妞、台麻、港麻、美麻，AI 補位與代打，籌碼制，電視觀戰。">
-<meta name="theme-color" content="#0b241a">
+<meta name="theme-color" content="#f4f5f6">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="style.css?v=3">
+<script>try{var _t=localStorage.getItem("chess-theme");if(["light","dark","sepia","forest","ocean","dracula"].indexOf(_t)>=0)document.documentElement.dataset.theme=_t;}catch(e){}</script>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div class="wrap">
@@ -20,13 +21,26 @@
  <div class="kicker">♟️🃏 線上即時對戰</div>
  <h1>棋牌<span class="r">對戰</span></h1>
  <p class="sub">籌碼制 · AI 補位與代打 · 每人起始 300 籌碼，輸光自動補碼</p>
+ <div class="theme-bar" role="group" aria-label="選擇主題">
+  <span class="theme-label">🎨 主題</span>
+  <span class="theme-swatches" id="themeSwatches"></span>
+  <select id="themeSelect" aria-label="選擇主題" onchange="setTheme(this.value)">
+   <option value="auto">跟隨系統</option>
+   <option value="light">淺色</option>
+   <option value="dark">深色</option>
+   <option value="sepia">護眼米色</option>
+   <option value="forest">森林</option>
+   <option value="ocean">海洋</option>
+   <option value="dracula">Dracula</option>
+  </select>
+ </div>
 </header>
 <main id="app" aria-live="polite"></main>
 <footer>朋友同場連線對戰 · 主持人開房分享連結即可加入</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="data.js?v=3"></script>
-<script src="mahjong.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="mahjong.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
