@@ -367,3 +367,34 @@ button{touch-action:manipulation;}
  .manage-box{margin:4px 0;padding:4px 8px;}
  .manage-box summary{padding:3px 2px;font-size:14px;}
 }
+
+/* 牌面符號溢出修正：比例定位、裁切、disabled 不灰化 */
+.pcard,.mtile{overflow:hidden;}
+.pcard:disabled,.mtile:disabled{opacity:1;-webkit-text-fill-color:currentColor;}
+.pcard .pc-center{font-size:26px;max-width:100%;}
+.pcard.large .pc-center{font-size:34px;}
+.pcard.small .pc-center{font-size:18px;}
+.pcard .pc-corner{font-size:13px;left:4px;top:3px;max-width:20px;}
+.pcard .pc-corner i{font-size:11px;}
+.pcard .pc-br{left:auto;right:4px;bottom:3px;top:auto;}
+.pcard.small .pc-corner{font-size:11px;left:3px;}
+.pcard.small .pc-corner i{font-size:9px;}
+.hand{padding-top:16px;}
+.mj-hand{padding-top:14px;}
+.pcard.sel{transform:translateY(-10px);z-index:3;}
+.mtile .mj-dots,.mtile .mj-bamboo{position:relative;display:block;width:78%;height:62%;flex:none;}
+.mtile .mj-dots i{position:absolute;width:27%;aspect-ratio:1;transform:translate(-50%,-50%);}
+.mtile .mj-dots.d1 i{width:58%;background:#c21837;box-shadow:inset 0 0 0 3px #7fb2e5,inset 0 0 0 6px #2456a6;}
+.mtile .mj-dots.d7 i,.mtile .mj-dots.d8 i,.mtile .mj-dots.d9 i{width:23%;}
+.mtile .mj-bamboo i{position:absolute;width:17%;height:30%;transform:translate(-50%,-50%);}
+.mtile .mj-bamboo.d1 i{width:36%;height:78%;}
+.mtile .mj-bamboo.d7 i,.mtile .mj-bamboo.d8 i,.mtile .mj-bamboo.d9 i{height:25%;}
+.mtile small{line-height:1;flex:none;}
+.mtile .mj-num{font-size:17px;}
+.mtile .mj-big{font-size:21px;}
+.mtile .mj-flower{font-size:15px;}
+@media(max-width:640px){
+ .game-panel .pcard.large .pc-center{font-size:30px;}
+ .game-panel .pcard .pc-center{font-size:23px;}
+ .game-panel .pcard.small .pc-center{font-size:16px;}
+}

@@ -1272,12 +1272,20 @@ function mjLabel(t){
  if(t<31)return MJ_WINDS[t-27];if(t<34)return ["中","發","白"][t-31];
  return ["春","夏","秋","冬","梅","蘭","菊","竹"][t-34];}
 function mjSuitClass(t){return t<9?"wan":t<18?"tong":t<27?"tiao":t<31?"wind":t<34?"dragon":"flower";}
+var MJ_PAT={1:[[50,50]],2:[[30,28],[70,72]],3:[[26,24],[50,50],[74,76]],
+ 4:[[30,28],[70,28],[30,72],[70,72]],5:[[28,26],[72,26],[50,50],[28,74],[72,74]],
+ 6:[[30,22],[70,22],[30,50],[70,50],[30,78],[70,78]],
+ 7:[[24,20],[50,20],[76,20],[30,52],[70,52],[30,80],[70,80]],
+ 8:[[30,16],[70,16],[30,39],[70,39],[30,61],[70,61],[30,84],[70,84]],
+ 9:[[24,22],[50,22],[76,22],[24,50],[50,50],[76,50],[24,78],[50,78],[76,78]]};
+function mjPatHTML(cls,n){return '<span class="'+cls+' d'+n+'">'+MJ_PAT[n].map(function(p){
+ return '<i style="left:'+p[0]+'%;top:'+p[1]+'%"></i>';}).join("")+"</span>";}
 function mjTileHTML(t,cls,onclick){var lab=mjLabel(t),inner="";
  if(t<9)inner='<span class="mj-num">'+(t+1)+'</span><small>萬</small>';
- else if(t<18){var n=t-8,dots="";for(var i=0;i<n;i++)dots+='<i></i>';
-  inner='<span class="mj-dots d'+n+'">'+dots+'</span><small>'+n+'筒</small>';}
- else if(t<27){var n2=t-17,st="";for(var j=0;j<n2;j++)st+='<i></i>';
-  inner='<span class="mj-bamboo">'+st+'</span><small>'+n2+'條</small>';}
+ else if(t<18){var n=t-8;
+  inner=mjPatHTML("mj-dots",n)+'<small>'+n+'筒</small>';}
+ else if(t<27){var n2=t-17;
+  inner=mjPatHTML("mj-bamboo",n2)+'<small>'+n2+'條</small>';}
  else if(t<31)inner='<span class="mj-big">'+MJ_WINDS[t-27]+"</span>";
  else if(t<34)inner='<span class="mj-big">'+["中","發","白"][t-31]+"</span>";
  else inner='<span class="mj-flower">🌸</span><small>'+lab+"</small>";
