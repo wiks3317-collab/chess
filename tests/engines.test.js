@@ -222,13 +222,13 @@ t("go AI legal or pass",()=>{
  const b=E.goInitial(9);b[4][4]="B";
  const m=E.goAI(b,"W","normal",[E.goHash(b)]);
  assert.ok(m&&E.goPlay(b,"W",m[0],m[1],[E.goHash(b)]));});
-/* 觀戰消毒：模擬 publicState 的暗棋剝除邏輯 */
+/* 觀戰/客人消毒：publicState 改白名單組裝，暗棋秘密剝除（行為實證在 ui.test.js） */
 t("spectator state strips dark secrets",()=>{
  const fs=require("fs");
  const app=fs.readFileSync(__dirname+"/../app.js","utf8");
- assert.ok(app.includes('g.pickCards=g.stage==="pick"?g.pickCards.map'));
- assert.ok(app.includes(':null;}'));
- assert.ok(app.includes('p.faceUp?p:{faceUp:false}'));
+ assert.ok(app.includes("function publicState()"));
+ assert.ok(app.includes("function publicGame(g)"));
+ assert.ok(app.includes('{faceUp:false}'));
  assert.ok(app.includes('msg.type==="spectate"'));});
 
 /* 第三期：版面不跳動＋麻將註冊/觀戰保密 */
