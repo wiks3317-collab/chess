@@ -18,10 +18,10 @@ var SFX={ctx:null,on:localStorage.getItem("chess-sfx")!=="0",
  lose:function(){[392,330,262].forEach(function(f,i){setTimeout(function(){SFX.tone(f,0.25,"sawtooth",0.05);},i*140);});}};
 document.addEventListener("pointerdown",function(){SFX.init();},{once:true});
 /* ---------- 主題選擇（與其他 repo 一致：六主題＋跟隨系統） ---------- */
-var THEMES=[["auto","跟隨系統","linear-gradient(135deg,#f4f5f6 50%,#13171a 50%)"],
- ["light","淺色","#f4f5f6"],["dark","深色","#13171a"],["sepia","護眼米色","#f1e8d4"],
- ["forest","森林","#eaf2ec"],["ocean","海洋","#0b1e2d"],["dracula","Dracula","#282a36"]];
-var THEME_BG={light:"#f4f5f6",dark:"#13171a",sepia:"#f1e8d4",forest:"#eaf2ec",ocean:"#0b1e2d",dracula:"#1e1f29"};
+var THEMES=[["auto","跟隨系統","linear-gradient(135deg,#fafaf9 50%,#191919 50%)"],
+ ["light","淺色","#fafaf9"],["dark","深色","#191919"],["sepia","護眼米色","#f7f3ea"],
+ ["forest","森林","#f4f7f4"],["ocean","海洋","#16232e"],["dracula","Dracula","#21222c"]];
+var THEME_BG={light:"#fafaf9",dark:"#191919",sepia:"#f7f3ea",forest:"#f4f7f4",ocean:"#16232e",dracula:"#21222c"};
 function currentTheme(){try{var t=localStorage.getItem("chess-theme");
  return THEMES.some(function(x){return x[0]===t;})?t:"auto";}catch(e){return "auto";}}
 function applyTheme(t){
@@ -29,7 +29,7 @@ function applyTheme(t){
  else document.documentElement.dataset.theme=t;
  var meta=document.querySelector('meta[name="theme-color"]');
  if(meta){var bg=THEME_BG[t];
-  if(!bg){try{bg=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"#13171a":"#f4f5f6";}catch(e){bg="#f4f5f6";}}
+  if(!bg){try{bg=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"#191919":"#fafaf9";}catch(e){bg="#fafaf9";}}
   meta.setAttribute("content",bg);}
  var menu=$("themeMenu");
  if(menu)menu.innerHTML=THEMES.map(function(x){
