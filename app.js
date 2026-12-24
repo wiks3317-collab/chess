@@ -314,7 +314,8 @@ function checkHeartbeats(){if(role!=="host"||!state)return;var now=Date.now(),ch
  if(changed)broadcast();}
 function startHeartbeat(){clearInterval(heartbeatTimer);
  heartbeatTimer=setInterval(checkHeartbeats,3000);}
-function hostCreate(code){role="host";peer=new Peer(PEER_PREFIX+code);
+function hostCreate(code){if(typeof Peer==="undefined"){toast("連線元件載入中，請稍候再試");return;}
+ role="host";peer=new Peer(PEER_PREFIX+code);
  peer.on("open",function(){state={phase:"lobby",roomCode:code,hostId:myId,locked:false,players:[newPlayer(myId,myName,false)],
    waitingPlayers:[],settings:settings,game:null,message:"房間建立完成，分享連結邀朋友加入 🎉",round:0,dealerIdx:1,dealerRoundCount:0};
   startHeartbeat();render();});
@@ -435,7 +436,8 @@ function leaveRoom(){if(!state){cleanupToEntry();return;}
  if(role==="guest"){clearReconnect(guestRoomCode);
   if(hostConn)try{hostConn.send({type:"leave",id:myId});}catch(e){}}
  cleanupToEntry("已離開房間");}
-function guestJoin(code){role="guest";guestRoomCode=code;
+function guestJoin(code){if(typeof Peer==="undefined"){toast("連線元件載入中，請稍候再試");return;}
+ role="guest";guestRoomCode=code;
  /* 同一房間曾加入過：沿用存下的 id+token 認領原座位（重新整理/斷線重連） */
  var saved=loadReconnect(code);
  if(saved){myId=saved.id;myReconnectToken=saved.token;}else myReconnectToken=null;
@@ -463,6 +465,9 @@ function guestJoin(code){role="guest";guestRoomCode=code;
    if(role==="guest")toast("與主持人斷線");});});
  peer.on("error",function(e){toast("加入失敗："+e.type+"，請確認房間碼");cleanupToEntry();});}
 function tvJoin(code){role="tv";tvCode=code;myName="📺 電視";tvStopped=false;
+ if(typeof Peer==="undefined"){/* PeerJS 以 defer 載入，?tv= 直達時可能還沒到 */
+  $("app").innerHTML='<div class="panel"><h2>📺 電視觀戰</h2><p class="msg">連線元件載入中…房間 '+esc(code)+'</p></div>';
+  setTimeout(function(){if(role==="tv"&&!tvStopped)tvJoin(code);},300);return;}
  var saved=loadSpectate(code);
  if(saved){myId=saved.id;myReconnectToken=saved.token;}else myReconnectToken=null;
  if(peer)try{peer.destroy();}catch(e){}

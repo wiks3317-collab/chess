@@ -124,9 +124,16 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  /* 暗棋：選牌結果停留 3 秒再開始 */
  run("settings.game='darkchess';startGame();window.__darkStage=state.game.stage;");
  t("dark chess pick stage",w.__darkStage==="pick");
- run("sendAction({kind:'pick',i:0});");
- for(let i=0;i<20;i++){run("window.__darkStage=state.game.stage;"+
-   "window.__darkTurn=state.game.turn;");if(w.__darkStage==="reveal")break;await sleep(400);}
+ /* 兩人選到同大小會重新選牌（dealDarkPick），測試須在重選時再選一次，
+    否則 stage 永遠停在 pick（約 15% 機率，CI flaky 根因） */
+ for(let i=0;i<150;i++){
+   run("window.__darkStage=state.game.stage;window.__darkTurn=state.game.turn;"+
+     "window.__darkMyPick=state.game.picks?state.game.picks[myId]:null;");
+   if(w.__darkStage==="reveal")break;
+   if(w.__darkStage==="pick"&&w.__darkMyPick==null)
+     run("var __taken=Object.values(state.game.picks);"+
+       "sendAction({kind:'pick',i:[0,1,2,3,4].filter(function(x){return __taken.indexOf(x)<0;})[0]});");
+   await sleep(100);}
  t("dark reveal stage holds before play",w.__darkStage==="reveal"&&!w.__darkTurn);
  t("dark reveal shows pieces, first player and colors",
    appHTML().includes("dark-reveal")&&appHTML().includes("先手")&&
