@@ -182,6 +182,51 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  run("setStyle('bogus');window.__styleFallback=document.documentElement.dataset.style;");
  t("invalid style falls back to minimal",w.__styleFallback==="minimal");
 
+ /* 風格圓角一致性（jsdom 量測 computed border-radius）：
+    一般/大/小/圖示/選單按鈕同吃 --style-btn-radius；標籤吃 chip、輸入吃 input、
+    卡片吃 card、面板吃 panel；棋盤/牌面/麻將牌固定形狀不隨風格。 */
+ {
+  const styleCss=fs.readFileSync(path.join(dir,"style.css"),"utf8");
+  const probe=new JSDOM("<!DOCTYPE html><html data-style=\"minimal\"><head><style>"+styleCss+"</style></head><body>"+
+   "<button id=pBtn>一般</button><button class=\"big-btn\" id=pBig>大</button>"+
+   "<button class=\"mini-btn\" id=pMini>小</button><button class=\"btn-gold\" id=pGold>金</button>"+
+   "<div class=\"seg\"><button id=pSeg>段</button></div><div class=\"mode-grid\"><button id=pMode>模式</button></div>"+
+   "<button class=\"theme-fab\" id=pFab>🎨</button><button class=\"theme-item\" id=pItem>項目</button>"+
+   "<span class=\"badge\" id=pBadge>b</span><span class=\"status-chip\" id=pChip>c</span>"+
+   "<span class=\"assign-tag\" id=pTag>頭</span><span class=\"theme-swatch\" id=pSwatch></span>"+
+   "<input type=\"text\" id=pInput><select id=pSelect></select><details><summary id=pSummary>管理</summary></details>"+
+   "<div class=\"panel\" id=pPanel></div><div class=\"player-row\" id=pRow></div>"+
+   "<div class=\"thirteen-row-panel\" id=pThirteen></div><span class=\"mj-meld\" id=pMeld></span>"+
+   "<div class=\"toast\" id=pToast></div><div class=\"theme-menu\" id=pMenu></div>"+
+   "<div class=\"board-ttt\"><button id=pTtt>X</button></div><div class=\"board-go\"><button id=pGo></button></div>"+
+   "<div class=\"board-xq\"><button id=pXq>車</button></div><button class=\"dark-cell\" id=pDark>將</button>"+
+   "<button class=\"pcard\" id=pCard>A</button><button class=\"pcard large\" id=pCardL>A</button>"+
+   "<button class=\"pcard small\" id=pCardS>A</button><button class=\"mtile\" id=pTile>東</button>"+
+   "<button class=\"mtile small\" id=pTileS>東</button></body></html>",{pretendToBeVisual:true});
+  const pw=probe.window,rad=id=>pw.getComputedStyle(pw.document.getElementById(id)).borderRadius;
+  /* btn/chip/input/card/panel/menu 依 LifeHub 風格規格（含 refinement） */
+  const expect={cute:["999px","999px","14px","16px","24px","18px"],
+   tech:["6px","999px","6px","6px","8px","8px"],
+   literary:["999px","999px","8px","12px","14px","16px"],
+   industrial:["32px","0px","0px","0px","0px","0px"],
+   minimal:["8px","6px","8px","8px","12px","12px"],
+   retro:["12px","999px","12px","14px","18px","16px"]};
+  for(const [style,[btn,chip,input,card,panel,menu]] of Object.entries(expect)){
+   pw.document.documentElement.dataset.style=style;
+   t("style "+style+" all buttons share btn radius "+btn,
+     ["pBtn","pBig","pMini","pGold","pSeg","pMode","pFab","pItem","pSummary"].every(id=>rad(id)===btn));
+   t("style "+style+" chip/input/card/panel/menu radii follow tokens",
+     ["pBadge","pChip","pTag","pSwatch"].every(id=>rad(id)===chip)
+     &&rad("pInput")===input&&rad("pSelect")===input
+     &&["pRow","pThirteen","pMeld","pToast"].every(id=>rad(id)===card)
+     &&rad("pPanel")===panel&&rad("pMenu")===menu);
+   t("style "+style+" board/card/tile shapes stay fixed",
+     rad("pTtt")==="12px"&&rad("pGo")==="50%"&&rad("pXq")==="50%"&&rad("pDark")==="50%"
+     &&rad("pCard")==="10px"&&rad("pCardL")==="12px"&&rad("pCardS")==="8px"
+     &&rad("pTile")==="8px"&&rad("pTileS")==="6px");
+  }
+ }
+
  /* ===== UI 改版：設定彈出/離開按鈕位置/版面/排序/防放大/固定高度 ===== */
  const css=fs.readFileSync(path.join(dir,"style.css"),"utf8");
  const indexHtml=fs.readFileSync(path.join(dir,"index.html"),"utf8");
