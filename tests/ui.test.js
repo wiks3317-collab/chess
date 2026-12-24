@@ -159,6 +159,28 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  t("esc closes theme menu",menu.hidden===true);
  fab.click();w.document.body.click();
  t("outside click closes theme menu",menu.hidden===true);
+ /* 風格選擇：調色盤按鈕與主題並存，正交不互斥掉對方設定 */
+ const sfab=w.document.getElementById("styleFab"),smenu=w.document.getElementById("styleMenu");
+ t("style fab+menu exist, default minimal",!!sfab&&!!smenu&&smenu.hidden===true
+   &&w.document.documentElement.dataset.style==="minimal");
+ t("style menu has 6 items",smenu.querySelectorAll(".style-item").length===6);
+ sfab.click();
+ t("style menu opens",smenu.hidden===false&&sfab.getAttribute("aria-expanded")==="true");
+ [...smenu.querySelectorAll(".style-item")].find(i=>i.textContent.includes("可愛粉彩")).click();
+ t("style select applies+stores+closes, theme kept",
+   w.document.documentElement.dataset.style==="cute"
+   &&w.localStorage.getItem("chess-style")==="cute"&&smenu.hidden===true
+   &&w.document.documentElement.dataset.theme==="ocean"
+   &&w.localStorage.getItem("chess-theme")==="ocean");
+ t("selected style marked",smenu.querySelector(".style-item.sel").textContent.includes("可愛粉彩"));
+ sfab.click();fab.click();
+ t("opening theme menu closes style menu",smenu.hidden===true&&menu.hidden===false);
+ w.document.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+ t("esc closes theme menu after style use",menu.hidden===true);
+ sfab.click();w.document.body.click();
+ t("outside click closes style menu",smenu.hidden===true);
+ run("setStyle('bogus');window.__styleFallback=document.documentElement.dataset.style;");
+ t("invalid style falls back to minimal",w.__styleFallback==="minimal");
 
  /* ===== UI 改版：設定彈出/離開按鈕位置/版面/排序/防放大/固定高度 ===== */
  const css=fs.readFileSync(path.join(dir,"style.css"),"utf8");

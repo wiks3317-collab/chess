@@ -44,22 +44,53 @@ function setTheme(t){if(!THEMES.some(function(x){return x[0]===t;}))t="auto";
 function closeThemeMenu(){var m=$("themeMenu"),f=$("themeFab");
  if(m)m.hidden=true;if(f)f.setAttribute("aria-expanded","false");}
 function toggleThemeMenu(){var m=$("themeMenu"),f=$("themeFab");if(!m)return;
- var open=m.hidden;m.hidden=!open;
+ var open=m.hidden;closeStyleMenu();m.hidden=!open;
  if(f)f.setAttribute("aria-expanded",String(open));
  if(open){var cur=m.querySelector(".theme-item.sel")||m.querySelector(".theme-item");
+  if(cur)cur.focus();}}
+/* ---------- 風格選擇（與主題正交：主題管顏色，風格管外框/卡片/按鈕形狀裝飾；
+   token 移植自 LifeHub app.css 風格區塊，預設極簡＝原 Notion 外觀） ---------- */
+var STYLES=[["cute","可愛粉彩","sw-cute","🎀"],["tech","科技","sw-tech","🛰️"],
+ ["literary","文青","sw-literary","🌿"],["industrial","工業","sw-industrial","🏭"],
+ ["minimal","極簡","sw-minimal","◻️"],["retro","復古","sw-retro","📻"]];
+function currentStyle(){try{var t=localStorage.getItem("chess-style");
+ return STYLES.some(function(x){return x[0]===t;})?t:"minimal";}catch(e){return "minimal";}}
+function applyStyle(t){
+ document.documentElement.dataset.style=t;
+ var menu=$("styleMenu");
+ if(menu)menu.innerHTML=STYLES.map(function(x){
+  return '<button type="button" role="menuitemradio" class="theme-item style-item'+(x[0]===t?" sel":"")+
+   '" aria-checked="'+(x[0]===t)+'" onclick="setStyle(\''+x[0]+'\');closeStyleMenu()">'+
+   '<span class="style-swatch '+x[2]+'" aria-hidden="true">'+x[3]+'</span>'+x[1]+
+   (x[0]===t?'<span class="theme-check">✓</span>':"")+'</button>';}).join("");
+}
+function setStyle(t){if(!STYLES.some(function(x){return x[0]===t;}))t="minimal";
+ try{localStorage.setItem("chess-style",t);}catch(e){}
+ applyStyle(t);}
+function closeStyleMenu(){var m=$("styleMenu"),f=$("styleFab");
+ if(m)m.hidden=true;if(f)f.setAttribute("aria-expanded","false");}
+function toggleStyleMenu(){var m=$("styleMenu"),f=$("styleFab");if(!m)return;
+ var open=m.hidden;closeThemeMenu();m.hidden=!open;
+ if(f)f.setAttribute("aria-expanded",String(open));
+ if(open){var cur=m.querySelector(".style-item.sel")||m.querySelector(".style-item");
   if(cur)cur.focus();}}
 document.addEventListener("click",function(e){
  var c=e.target.closest?e.target.closest(".theme-corner"):null;
  if(e.target.id==="themeFab"||(e.target.closest&&e.target.closest("#themeFab")))toggleThemeMenu();
- else if(!c)closeThemeMenu();});
+ else if(e.target.id==="styleFab"||(e.target.closest&&e.target.closest("#styleFab")))toggleStyleMenu();
+ else if(!c){closeThemeMenu();closeStyleMenu();}});
 document.addEventListener("keydown",function(e){
- var m=$("themeMenu");if(!m||m.hidden)return;
- if(e.key==="Escape"){closeThemeMenu();var f=$("themeFab");if(f)f.focus();}
- else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();
-  var items=[].slice.call(m.querySelectorAll(".theme-item"));
-  var i=items.indexOf(document.activeElement);
-  i=(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;items[i].focus();}});
+ var pairs=[["themeMenu","themeFab",closeThemeMenu],["styleMenu","styleFab",closeStyleMenu]];
+ for(var k=0;k<pairs.length;k++){
+  var m=$(pairs[k][0]);if(!m||m.hidden)continue;
+  if(e.key==="Escape"){pairs[k][2]();var f=$(pairs[k][1]);if(f)f.focus();}
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();
+   var items=[].slice.call(m.querySelectorAll(".theme-item"));
+   var i=items.indexOf(document.activeElement);
+   i=(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;items[i].focus();}
+  return;}});
 applyTheme(currentTheme());
+applyStyle(currentStyle());
 try{if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)")
  .addEventListener("change",function(){if(currentTheme()==="auto")applyTheme("auto");});}catch(e){}
 

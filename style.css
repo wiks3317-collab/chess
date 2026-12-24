@@ -412,3 +412,119 @@ button{touch-action:manipulation;}
 /* 麻將筒/條 SVG 牌面（取代百分比定位 <i>，避免 iOS 壓成細線） */
 .mtile .mj-svg{display:block;width:84%;height:64%;flex:none;overflow:visible;}
 .mtile.small .mj-svg{width:86%;height:62%;}
+
+/* ============================================================
+   風格切換（2026-12-24）html[data-style] × html[data-theme]
+   token 移植自 LifeHub assets/css/app.css 風格區塊（含 refinement：
+   科技 Linear／文青 Airbnb+Pinterest／工業 SpaceX／極簡 Notion 無粉色／
+   復古 Starbucks／可愛粉彩）。與既有六主題正交：主題管顏色 token，
+   風格只管外框/卡片/按鈕的形狀、邊框、陰影與裝飾紋理；
+   棋盤/牌面/麻將牌/棋子固定色與形狀不動（見本區塊末保護規則）。
+   字體維持 Noto Sans TC。預設 minimal＝原 Notion 外觀。
+   ============================================================ */
+/* 右上角雙按鈕：調色盤（風格）＋🎨（主題）並排，不佔版面高度 */
+.theme-corner{display:flex;gap:8px;}
+.style-fab{display:grid;place-items:center;color:var(--text);}
+.style-fab svg{display:block;}
+.style-menu{min-width:188px;}
+.style-item .style-swatch{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;font-size:16px;}
+.sw-cute{background:linear-gradient(140deg,#ffe3ee,#fff0d9);border-radius:42% 58% 55% 45%/48% 42% 58% 52%;}
+.sw-tech{background:#0f1011;border:1px solid #5e6ad2;border-radius:3px;box-shadow:0 0 8px rgba(94,106,210,.7);}
+.sw-literary{background:#fbf9f4;border:1px solid #dddddd;border-radius:14px;}
+.sw-industrial{background:repeating-linear-gradient(45deg,#000 0 6px,#f59e0b 6px 12px);border:2px solid #000;border-radius:0;}
+.sw-minimal{background:#f6f5f4;border:1px solid #e5e3df;border-radius:8px;}
+.sw-retro{background:radial-gradient(circle,#cba258 2.2px,transparent 2.6px) 0 0/11px 11px,#f2f0eb;border:2px solid #006241;border-radius:10px;}
+
+/* 共用形狀套用：只吃風格 token，顏色仍由主題 token 決定 */
+html[data-style] .panel{border-radius:var(--style-panel-radius,12px);border-width:var(--style-border-w,1px);box-shadow:var(--style-shadow,var(--shadow));}
+html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell){border-radius:var(--style-btn-radius,8px);border-width:var(--style-btn-border-w,1px);letter-spacing:var(--style-btn-tracking,0);text-transform:var(--style-btn-case,none);box-shadow:var(--style-btn-shadow,none);}
+html[data-style] .theme-item{border:none;box-shadow:none;letter-spacing:0;text-transform:none;}
+html[data-style] input[type=text],html[data-style] select{border-radius:var(--style-input-radius,8px);border-width:var(--style-btn-border-w,1px);}
+html[data-style] .player-row,html[data-style] .card-player,html[data-style] .mj-seat,
+html[data-style] .opp-cell,html[data-style] .table-zone,html[data-style] .manage-box,
+html[data-style] .mj-center,html[data-style] .mj-result,html[data-style] .game-settings,
+html[data-style] .dark-reveal-player,html[data-style] .dragon-pot{
+ border-radius:var(--style-card-radius,8px);border-width:var(--style-border-w,1px);}
+html[data-style] .badge,html[data-style] .status-chip{border-radius:var(--style-chip-radius,4px);}
+html[data-style] .theme-fab{border-radius:var(--style-fab-radius,8px);border-width:var(--style-btn-border-w,1px);box-shadow:var(--style-shadow,var(--shadow));}
+html[data-style] .theme-menu{border-radius:var(--style-menu-radius,12px);border-width:var(--style-border-w,1px);box-shadow:var(--style-shadow,var(--shadow));}
+html[data-style] .toast{border-radius:var(--style-card-radius,8px);}
+html[data-style] h1,html[data-style] h2{letter-spacing:var(--style-heading-tracking,-.01em);}
+html[data-style] .kicker{letter-spacing:var(--style-kicker-tracking,.14em);}
+
+/* 可愛粉彩 cute：大圓角、藥丸按鈕、粉彩光暈＋花朵裝飾（LifeHub deco） */
+html[data-style="cute"]{--style-panel-radius:24px;--style-card-radius:16px;--style-btn-radius:999px;
+ --style-input-radius:14px;--style-chip-radius:999px;--style-fab-radius:50%;--style-menu-radius:18px;
+ --style-border-w:1.5px;--style-btn-border-w:1.5px;
+ --style-shadow:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10);
+ --style-btn-shadow:0 4px 12px color-mix(in srgb,var(--primary) 22%,transparent);}
+html[data-style="cute"] body{background:
+ radial-gradient(circle at 12% 0%,rgba(247,143,179,.16),transparent 34rem),
+ radial-gradient(circle at 95% 8%,rgba(195,166,232,.15),transparent 30rem),
+ radial-gradient(circle at 50% 110%,rgba(143,216,194,.13),transparent 34rem),var(--bg);}
+html[data-style="cute"] .kicker::before{content:"";display:inline-block;width:13px;height:13px;margin-right:5px;vertical-align:-2px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f9a8c9'%3E%3Ccircle cx='12' cy='6.5' r='4'/%3E%3Ccircle cx='17.2' cy='10.3' r='4'/%3E%3Ccircle cx='15.2' cy='16.2' r='4'/%3E%3Ccircle cx='8.8' cy='16.2' r='4'/%3E%3Ccircle cx='6.8' cy='10.3' r='4'/%3E%3C/g%3E%3Ccircle cx='12' cy='11.5' r='2.8' fill='%23ffd98a'/%3E%3C/svg%3E") center/contain no-repeat;}
+html[data-style="cute"] .btn-gold{box-shadow:0 6px 16px color-mix(in srgb,var(--primary) 38%,transparent);}
+html[data-style="cute"] ::selection{background:#ffd6e7;}
+
+/* 科技 tech（Linear）：小圓角、hairline、負字距、細格紋背景 */
+html[data-style="tech"]{--style-panel-radius:8px;--style-card-radius:6px;--style-btn-radius:6px;
+ --style-input-radius:6px;--style-chip-radius:999px;--style-fab-radius:6px;--style-menu-radius:8px;
+ --style-border-w:1px;--style-btn-border-w:1px;--style-heading-tracking:-.02em;--style-kicker-tracking:.18em;
+ --style-shadow:0 0 0 1px color-mix(in srgb,var(--text) 4%,transparent),0 12px 32px rgba(0,0,0,.28);}
+html[data-style="tech"] body{background:
+ linear-gradient(color-mix(in srgb,var(--primary) 6%,transparent) 1px,transparent 1px),
+ linear-gradient(90deg,color-mix(in srgb,var(--primary) 6%,transparent) 1px,transparent 1px),var(--bg);
+ background-size:36px 36px;}
+html[data-style="tech"] ::selection{background:#5e6ad2;color:#fff;}
+
+/* 文青 literary（Airbnb+Pinterest）：14px 卡片、藥丸按鈕、柔和陰影、寬字距標籤 */
+html[data-style="literary"]{--style-panel-radius:14px;--style-card-radius:12px;--style-btn-radius:999px;
+ --style-input-radius:8px;--style-chip-radius:999px;--style-fab-radius:50%;--style-menu-radius:16px;
+ --style-border-w:1px;--style-btn-border-w:1px;--style-btn-tracking:.02em;--style-kicker-tracking:.32em;
+ --style-shadow:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);}
+
+/* 工業 industrial（SpaceX）：直角卡片＋警戒條、藥丸大寫寬字距按鈕、硬陰影 */
+html[data-style="industrial"]{--style-panel-radius:0;--style-card-radius:0;--style-btn-radius:32px;
+ --style-input-radius:0;--style-chip-radius:0;--style-fab-radius:0;--style-menu-radius:0;
+ --style-border-w:2px;--style-btn-border-w:2px;--style-btn-tracking:.08em;--style-btn-case:uppercase;
+ --style-heading-tracking:.06em;--style-kicker-tracking:.34em;
+ --style-shadow:5px 5px 0 color-mix(in srgb,var(--text) 85%,transparent);
+ --style-btn-shadow:3px 3px 0 color-mix(in srgb,var(--text) 80%,transparent);}
+html[data-style="industrial"] .panel{background:
+ repeating-linear-gradient(45deg,var(--text) 0 10px,#f59e0b 10px 20px) top/100% 7px no-repeat,var(--card-bg);}
+html[data-style="industrial"] button:not(.pcard):not(.mtile):not(.dark-cell):active{transform:translate(2px,2px);box-shadow:1px 1px 0 color-mix(in srgb,var(--text) 80%,transparent);}
+html[data-style="industrial"] .badge,html[data-style="industrial"] .status-chip{text-transform:uppercase;letter-spacing:.08em;}
+html[data-style="industrial"] ::selection{background:#f59e0b;color:#26262a;}
+
+/* 極簡 minimal（Notion，無粉色）：12px 卡片、8px 按鈕、hairline、克制陰影＝原外觀 */
+html[data-style="minimal"]{--style-panel-radius:12px;--style-card-radius:8px;--style-btn-radius:8px;
+ --style-input-radius:8px;--style-chip-radius:6px;--style-fab-radius:8px;--style-menu-radius:12px;
+ --style-border-w:1px;--style-btn-border-w:1px;--style-kicker-tracking:.08em;
+ --style-shadow:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);}
+
+/* 復古 retro（Starbucks）：18px 卡片、2px 邊框、偏移陰影、金色點紋背景 */
+html[data-style="retro"]{--style-panel-radius:18px;--style-card-radius:14px;--style-btn-radius:12px;
+ --style-input-radius:12px;--style-chip-radius:999px;--style-fab-radius:12px;--style-menu-radius:16px;
+ --style-border-w:2px;--style-btn-border-w:2px;--style-kicker-tracking:.26em;
+ --style-shadow:4px 4px 0 rgba(0,98,65,.30);
+ --style-btn-shadow:3px 3px 0 rgba(0,98,65,.35);}
+html[data-style="retro"] body{background:
+ radial-gradient(circle,rgba(203,162,88,.22) 2px,transparent 2.6px) 0 0/22px 22px,var(--bg);}
+html[data-style="retro"] button:not(.pcard):not(.mtile):not(.dark-cell):active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,98,65,.35);}
+html[data-style="retro"] ::selection{background:#cba258;color:#2e2a24;}
+
+/* 保護：棋盤/牌面/麻將牌/棋子形狀與固定色不隨風格（還原原值） */
+html[data-style] .board-ttt button{border-radius:12px;box-shadow:none;letter-spacing:0;text-transform:none;}
+html[data-style] .board-go button,html[data-style] .board-weiqi button{border:none;border-radius:50%;box-shadow:none;}
+html[data-style] .board-xq button,html[data-style] .dark-cell{border-radius:50%;border-width:1.5px;box-shadow:none;letter-spacing:0;text-transform:none;}
+html[data-style] .pcard{border-radius:10px;border-width:2px;letter-spacing:0;text-transform:none;}
+html[data-style] .pcard.large{border-radius:12px;}
+html[data-style] .pcard.small{border-radius:8px;}
+html[data-style] .mtile{border-radius:8px;border-width:2px;letter-spacing:0;text-transform:none;}
+html[data-style] .mtile.small{border-radius:6px;}
+@media(max-width:640px){
+ /* 手機一屏：雙按鈕縮小間距，遊戲面板內裝飾不增加高度 */
+ .theme-corner{gap:6px;}
+ .style-menu{min-width:176px;}
+}

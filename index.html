@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
-<script>try{var _t=localStorage.getItem("chess-theme");if(["light","dark","sepia","forest","ocean","dracula"].indexOf(_t)>=0)document.documentElement.dataset.theme=_t;}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=15">
+<script>try{var _t=localStorage.getItem("chess-theme");if(["light","dark","sepia","forest","ocean","dracula"].indexOf(_t)>=0)document.documentElement.dataset.theme=_t;var _s=localStorage.getItem("chess-style");document.documentElement.dataset.style=["cute","tech","literary","industrial","minimal","retro"].indexOf(_s)>=0?_s:"minimal";}catch(e){document.documentElement.dataset.style="minimal";}</script>
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div class="wrap">
@@ -23,6 +23,8 @@
  <p class="sub">籌碼制 · AI 補位與代打 · 每人起始 300 籌碼，輸光自動補碼</p>
 </header>
 <div class="theme-corner">
+ <button type="button" class="theme-fab style-fab" id="styleFab" aria-label="選擇風格" aria-haspopup="menu" aria-expanded="false" title="風格"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18c1.2 0 2-1 1.6-2.1-.3-.9.4-1.9 1.4-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.5 7.6 17.2 3 12 3z"/><circle cx="7.5" cy="10" r="1.6" fill="var(--card-bg)"/><circle cx="11" cy="6.8" r="1.6" fill="var(--card-bg)"/><circle cx="15.5" cy="9.5" r="1.6" fill="var(--card-bg)"/></svg></button>
+ <div class="theme-menu style-menu" id="styleMenu" role="menu" aria-label="選擇風格" hidden></div>
  <button type="button" class="theme-fab" id="themeFab" aria-label="選擇主題" aria-haspopup="menu" aria-expanded="false" title="主題">🎨</button>
  <div class="theme-menu" id="themeMenu" role="menu" aria-label="選擇主題" hidden></div>
 </div>
@@ -30,8 +32,8 @@
 <footer>朋友同場連線對戰 · 主持人開房分享連結即可加入</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="data.js?v=15"></script>
-<script src="mahjong.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="mahjong.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
