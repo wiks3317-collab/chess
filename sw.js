@@ -1,5 +1,5 @@
-var CACHE="chess-v21";
-var SHELL=["./","./index.html","./style.css?v=21","./data.js?v=21","./mahjong.js?v=21","./app.js?v=21","./icon.svg","./icon-192.png","./icon-512.png","./manifest.webmanifest"];
+var CACHE="chess-v22";
+var SHELL=["./","./index.html","./style.css?v=22","./data.js?v=22","./mahjong.js?v=22","./app.js?v=22","./icon.svg","./icon-192.png","./icon-512.png","./manifest.webmanifest"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;var u=new URL(e.request.url);if(u.origin!==self.location.origin)return;
