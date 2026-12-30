@@ -97,6 +97,14 @@ try{if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)")
 
 function newMyId(){return "p"+Math.random().toString(36).slice(2,10);}
 var myId=newMyId(),myName="",role=null,peer=null,hostConn=null,guestConns={},spectatorConns={};
+/* ICE：同 WiFi 直連優先，外網直連失敗走 TURN 中繼（與 game 相同設定） */
+var PEER_CONFIG={debug:0,config:{iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"},
+  {urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},
+  {urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},
+  {urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}
+]}};
 var state=null,myHand=null,selectedCards=[],selectedXQ=null,selectedDark=null,selectedCheckers=null;
 var thirteenAssign=null,thirteenAssignKey="",selectedDragonGuess=null;
 var darkRevealTimer=null,darkRevealTick=null;
@@ -315,7 +323,7 @@ function checkHeartbeats(){if(role!=="host"||!state)return;var now=Date.now(),ch
 function startHeartbeat(){clearInterval(heartbeatTimer);
  heartbeatTimer=setInterval(checkHeartbeats,3000);}
 function hostCreate(code){if(typeof Peer==="undefined"){toast("連線元件載入中，請稍候再試");return;}
- role="host";peer=new Peer(PEER_PREFIX+code);
+ role="host";peer=new Peer(PEER_PREFIX+code,PEER_CONFIG);
  peer.on("open",function(){state={phase:"lobby",roomCode:code,hostId:myId,locked:false,players:[newPlayer(myId,myName,false)],
    waitingPlayers:[],settings:settings,game:null,message:"房間建立完成，分享連結邀朋友加入 🎉",round:0,dealerIdx:1,dealerRoundCount:0};
   startHeartbeat();render();});
@@ -441,7 +449,7 @@ function guestJoin(code){if(typeof Peer==="undefined"){toast("連線元件載入
  /* 同一房間曾加入過：沿用存下的 id+token 認領原座位（重新整理/斷線重連） */
  var saved=loadReconnect(code);
  if(saved){myId=saved.id;myReconnectToken=saved.token;}else myReconnectToken=null;
- peer=new Peer();
+ peer=new Peer(PEER_CONFIG);
  peer.on("open",function(){hostConn=peer.connect(PEER_PREFIX+code,{reliable:true});
   hostConn.on("open",function(){hostConn.send({type:"join",id:myId,name:myName,
     token:myReconnectToken||undefined});
@@ -471,7 +479,7 @@ function tvJoin(code){role="tv";tvCode=code;myName="📺 電視";tvStopped=false
  var saved=loadSpectate(code);
  if(saved){myId=saved.id;myReconnectToken=saved.token;}else myReconnectToken=null;
  if(peer)try{peer.destroy();}catch(e){}
- peer=new Peer();
+ peer=new Peer(PEER_CONFIG);
  peer.on("open",function(){hostConn=peer.connect(PEER_PREFIX+code,{reliable:true});
   hostConn.on("open",function(){tvRetries=0;hostConn.send({type:"spectate",id:myId,
    token:myReconnectToken||undefined});});
