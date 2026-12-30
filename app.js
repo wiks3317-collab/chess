@@ -1122,7 +1122,7 @@ function joinRoom(){readName();var code=($("roomInput").value||"").trim();
 function shareLink(){var url=location.origin+location.pathname+"?room="+state.roomCode+"&openExternalBrowser=1";
  if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){toast("邀請連結已複製 📋");});
  else prompt("複製邀請連結",url);}
-function render(){if(role==="tv"){document.body.classList.remove("in-game");if(state)renderTV();return;}
+function render(){document.body.classList.toggle("at-home",!state&&role!=="tv");if(role==="tv"){document.body.classList.remove("in-game");if(state)renderTV();return;}
  if(!state){document.body.classList.remove("in-game");renderEntry();return;}
  if(state.phase==="lobby"){guestWaitingLobby=false;document.body.classList.remove("in-game");renderLobby();}
  else if(guestWaitingLobby&&role==="guest"){document.body.classList.remove("in-game");renderGuestWaiting();}
@@ -2072,3 +2072,13 @@ document.addEventListener("keydown",function(e){
  if(next<0)next=btns.length-1;if(next>=btns.length)next=0;
  btns[next].focus();});
 renderEntry();
+
+/* PWA 浮動重新整理：只在首頁顯示，進房間自動隱藏 */
+if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches){
+  var reloadBtn=document.createElement("button");
+  reloadBtn.type="button";reloadBtn.className="pwa-reload-btn";reloadBtn.textContent="↻";
+  reloadBtn.setAttribute("aria-label","重新整理");reloadBtn.title="重新整理";
+  reloadBtn.addEventListener("click",function(){location.reload();});
+  document.body.appendChild(reloadBtn);
+  document.body.classList.toggle("at-home",!state&&role!=="tv");
+}
