@@ -1111,6 +1111,8 @@ function renderEntry(){var params=new URLSearchParams(location.search);var room=
  '<div><label class="lab">🎴 加入朋友的房間</label>'+
  '<input type="text" id="roomInput" inputmode="numeric" maxlength="6" placeholder="6 位數字房間碼" value="'+esc(room)+'">'+
  '<button class="btn-green big-btn" data-act="joinRoom()">加入房間</button></div></div>'+
+ '<label class="lab">🧮 實體聚會</label>'+
+ '<button class="btn-gold big-btn" data-sb-act="open">🧮 實體計分板（撲克籌碼／麻將）</button>'+
  '<label class="lab">📺 電視觀戰（唯讀大螢幕）</label>'+
  '<div class="row-btns"><input type="text" id="tvInput" inputmode="numeric" maxlength="6" placeholder="6 位數字房間碼" style="flex:2">'+
  '<button class="btn-gold" style="flex:1" data-act="joinTV()">電視觀戰</button></div>'+

@@ -563,3 +563,20 @@ html[data-style] .board-go button,html[data-style] .board-xq button{border-radiu
 .mtile{border-radius:8px;min-height:0}
 .dark-cell{border-radius:50%;min-height:0}
 .pcard.large{border-radius:12px}.pcard.small{border-radius:8px}.mtile.small{border-radius:6px}
+
+/* 實體計分板 */
+.sb-tabs{flex-wrap:wrap}
+.sb-row{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.sb-row input[type=text]{flex:1 1 90px;min-width:0}
+.sb-row input[type=number]{flex:1 1 90px;min-width:0}
+.sb-ctl{display:inline-flex;align-items:center;gap:6px}
+.sb-win{color:var(--primary,#1a7f37)}
+.sb-lose{color:#c0392b}
+.sb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.sb-grid2 label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.sb-items{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sb-items button{min-height:44px;padding:8px 12px}
+.sb-hist{padding:6px 0;border-bottom:1px solid var(--border);font-size:14px}
+.sb-wind{font-weight:900;font-size:18px;min-width:24px;text-align:center}
+.sb-grid2 label{min-width:0}
+.sb-grid2 input{width:100%;box-sizing:border-box;min-width:0}
