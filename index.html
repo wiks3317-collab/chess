@@ -14,9 +14,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 <script>try{var _t=localStorage.getItem("chess-theme");if(["light","dark","sepia","forest","ocean","dracula"].indexOf(_t)>=0)document.documentElement.dataset.theme=_t;var _s=localStorage.getItem("chess-style");document.documentElement.dataset.style=["cute","tech","literary","industrial","minimal","retro"].indexOf(_s)>=0?_s:"minimal";}catch(e){document.documentElement.dataset.style="minimal";}</script>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2)" href="splash-1536x2048.png">
+<style>
+#splash{position:fixed;inset:0;z-index:9999;background:#fafaf9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#splash .splash-logo{position:relative;width:38vmin;height:38vmin}
+#splash img{width:100%;height:100%;border-radius:22%;animation:splash-pop 1s cubic-bezier(.2,1.5,.35,1) both}
+#splash .splash-ring{position:absolute;inset:-6%;border:3px solid #a8a29e;border-radius:28%;opacity:0;animation:splash-ring 1s ease-out .15s both}
+#splash .splash-name{font:700 26px "Noto Sans TC",sans-serif;color:#44403c;letter-spacing:2px;opacity:0;animation:splash-name .6s ease-out .35s both}
+#splash.bye{transition:opacity .3s;opacity:0;pointer-events:none}
+@keyframes splash-pop{0%{transform:scale(.55) rotate(-4deg);opacity:0}45%{transform:scale(1.12) rotate(1.5deg);opacity:1}70%{transform:scale(.96) rotate(0)}100%{transform:scale(1);opacity:1}}
+@keyframes splash-ring{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.18);opacity:0}}
+@keyframes splash-name{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash img,#splash .splash-ring,#splash .splash-name{animation:none;opacity:1}}
+</style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="splash-logo"><div class="splash-ring"></div><img src="icon-512.png" alt=""></div><div class="splash-name">棋牌對戰</div></div>
+<script>(function(){var el=document.getElementById("splash");var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;var seen=false;try{seen=sessionStorage.getItem("chess-splash")==="1"&&sessionStorage.getItem("chess-splash-force")!=="1";sessionStorage.setItem("chess-splash","1");sessionStorage.removeItem("chess-splash-force")}catch(e){}if(!standalone||seen){el.remove();return}el.style.display="flex";setTimeout(function(){el.classList.add("bye");setTimeout(function(){el.remove()},300)},1150)})();</script>
 <div class="wrap">
 <header>
  <div class="kicker">♟️🃏 線上即時對戰</div>
@@ -33,9 +55,9 @@
 <footer>朋友同場連線對戰 · 主持人開房分享連結即可加入</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="data.js?v=23"></script>
-<script src="mahjong.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="data.js?v=24"></script>
+<script src="mahjong.js?v=24"></script>
+<script src="app.js?v=24"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").then(function(reg){reg.update().catch(function(){});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")reg.update().catch(function(){});});}).catch(function(){});});}</script>
 </body>
 </html>
