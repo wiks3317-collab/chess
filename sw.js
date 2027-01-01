@@ -1,5 +1,5 @@
-var CACHE="chess-v34";
-var SHELL=["./","./index.html","./style.css?v=34","./data.js?v=34","./mahjong.js?v=34","./app.js?v=34","./scoreboard.js?v=34","./boot-1.js?v=34","./boot-2.js?v=34","./boot-3.js?v=34","./icon.svg","./icon-192.png","./icon-512.png","./manifest.webmanifest"];
+var CACHE="chess-v35";
+var SHELL=["./","./index.html","./style.css?v=35","./data.js?v=35","./mahjong.js?v=35","./app.js?v=35","./scoreboard.js?v=35","./boot-1.js?v=35","./boot-2.js?v=35","./boot-3.js?v=35","./icon.svg","./icon-192.png","./icon-512.png","./manifest.webmanifest"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;var u=new URL(e.request.url);if(u.origin!==self.location.origin)return;
