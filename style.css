@@ -55,7 +55,7 @@ html[data-theme="dracula"]{color-scheme:dark;
  --shadow:0 1px 2px rgba(0,0,0,.25),0 4px 12px rgba(0,0,0,.2);}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 body,button,input,select,textarea{font-family:var(--font-body);}h1,h2,h3{font-family:var(--font-heading);}
-html,body{margin:0;padding:0;overflow-x:hidden;}
+html,body{margin:0;padding:0;overflow-x:hidden;touch-action:manipulation;}
 body{color:var(--text);background:var(--bg);min-height:100dvh;line-height:1.5;-webkit-font-smoothing:antialiased;}
 /* 頂部留安全區：header 從狀態列下方開始，body 背景延伸到頂 */
 .wrap{max-width:1080px;margin:0 auto;padding:var(--safe-top) 14px 48px;}

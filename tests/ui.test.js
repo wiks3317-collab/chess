@@ -285,11 +285,13 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  }
  t("back in lobby leave button returns",appHTML().includes("離開")&&
    !w.document.body.classList.contains("in-game"));
- t("touch-action manipulation on boards (no double-tap zoom)",
+ t("touch-action manipulation on html/body and boards (no double-tap zoom)",
+   /html,body\{[^}]*touch-action:manipulation/.test(css)&&
    /\.board-xq[^{]*\{[^}]*touch-action:manipulation/.test(css)&&
    css.includes("user-select:none"));
- t("viewport disables user scaling",indexHtml.includes("user-scalable=no")&&
-   indexHtml.includes("maximum-scale=1"));
+ t("viewport allows user scaling (no maximum-scale/user-scalable)",
+   !indexHtml.includes("user-scalable")&&
+   !indexHtml.includes("maximum-scale"));
  t("iphone one-screen game panel dvh layout",
    css.includes("height:calc(100dvh - 12px - var(--safe-top) - var(--safe-bottom))")&&css.includes("body.in-game header")&&
    css.includes("56dvh"));
