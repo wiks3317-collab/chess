@@ -291,8 +291,13 @@ function t(name,cond){if(cond){pass++;console.log("PASS",name);}else{fail++;cons
  t("viewport disables user scaling",indexHtml.includes("user-scalable=no")&&
    indexHtml.includes("maximum-scale=1"));
  t("iphone one-screen game panel dvh layout",
-   css.includes("height:calc(100dvh - 12px)")&&css.includes("body.in-game header")&&
+   css.includes("height:calc(100dvh - 12px - var(--safe-top) - var(--safe-bottom))")&&css.includes("body.in-game header")&&
    css.includes("56dvh"));
+ t("pwa top safe-area: wrap padding, fixed corner, in-game compensation",
+   css.includes("--safe-top:env(safe-area-inset-top,0px)")&&
+   css.includes("padding:var(--safe-top) 14px 48px")&&
+   css.includes("top:calc(10px + var(--safe-top))")&&
+   css.includes("padding:calc(6px + var(--safe-top)) 8px calc(6px + var(--safe-bottom))"));
  t("status/msg/timer fixed heights (no layout shift)",
    /\.game-panel \.msg\{height:44px/.test(css)&&
    /\.game-panel \.status-bar\{height:30px/.test(css)&&
